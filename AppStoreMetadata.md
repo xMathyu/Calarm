@@ -511,6 +511,37 @@ Alemán:
 • Behoben: Auf einem iPhone, dessen Sprache Calarm nicht spricht, erschien die App halb auf Spanisch, mit englischen Datumsangaben. Jetzt erscheint sie vollständig auf Englisch
 ```
 
+## Versión 1.1.1 (2026-11-30): las alarmas de una cuenta regresiva
+
+Primero a TestFlight. La unión alarma ↔ cuenta es de cada dispositivo (`CountdownLinkStore`,
+en UserDefaults): no toca el esquema de CloudKit ni lo compartido.
+
+### What's New (1.1.1)
+
+Español:
+```
+• Las alarmas que pones desde una cuenta regresiva ahora salen en su pantalla, y cada alarma muestra a qué cuenta pertenece. También al revés: la cuenta que creas desde una alarma queda unida a ella.
+• En una cuenta regresiva compartida, un aviso recuerda que las alarmas no se comparten con ella: cada una se invita aparte.
+```
+
+Inglés:
+```
+• Alarms you set from a countdown now show up on its screen, and each alarm shows which countdown it belongs to. It works the other way too: a countdown you create from an alarm stays linked to it.
+• On a shared countdown, a note reminds you that alarms aren't shared with it: invite people to each alarm separately.
+```
+
+Alemán:
+```
+• Wecker, die du aus einem Countdown stellst, erscheinen jetzt auf seinem Bildschirm, und jeder Wecker zeigt, zu welchem Countdown er gehört. Auch umgekehrt: Ein Countdown, den du aus einem Wecker erstellst, bleibt mit ihm verbunden.
+• Bei einem geteilten Countdown erinnert ein Hinweis daran, dass Wecker nicht mitgeteilt werden: Lade zu jedem Wecker einzeln ein.
+```
+
+Portugués:
+```
+• Os alarmes que você define a partir de uma contagem regressiva agora aparecem na tela dela, e cada alarme mostra a qual contagem pertence. Também ao contrário: a contagem que você cria a partir de um alarme fica ligada a ele.
+• Numa contagem regressiva compartilhada, um aviso lembra que os alarmes não são compartilhados com ela: convide para cada alarme separadamente.
+```
+
 ## Versión 1.1 (2026-11-24): cuenta obligatoria
 
 La 1.0.19 no llegó a enviarse: sus notas van dentro de la 1.1. Build de Xcode Cloud > 83.
