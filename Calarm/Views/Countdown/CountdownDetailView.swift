@@ -19,8 +19,12 @@ struct CountdownDetailView: View {
 
     let event: CountdownEvent
 
+    /// Para enseñar las alarmas unidas a esta cuenta (`CountdownLinkStore`).
+    @Query(sort: [SortDescriptor(\Reminder.date)]) private var reminders: [Reminder]
+
     @State private var showingEditor = false
     @State private var showingAlarmEditor = false
+    @State private var editingAlarm: Reminder?
     @State private var confirmingDelete = false
 
     // Compartir
@@ -60,7 +64,11 @@ struct CountdownDetailView: View {
             CountdownEditorView(editing: event, onDelete: deleteAfterLeaving)
         }
         .sheet(isPresented: $showingAlarmEditor) {
-            ReminderEditorView(editing: nil, initialDate: alarmDate, initialTitle: event.title)
+            // Queda unida a esta cuenta y sale en la lista de sus alarmas.
+            ReminderEditorView(editing: nil, initialDate: alarmDate, initialTitle: event.title, countdownID: event.id)
+        }
+        .sheet(item: $editingAlarm) { reminder in
+            ReminderEditorView(editing: reminder)
         }
         .confirmationDialog(
             appLocalized(event.isReceivedShare ? "¿Quitar esta cuenta regresiva de tu lista?" : "¿Borrar esta cuenta regresiva?"),
@@ -190,10 +198,30 @@ struct CountdownDetailView: View {
                     .cardSurface()
             }
 
+            // Sus alarmas (las creadas desde aquí, o la alarma de la que salió) y,
+            // mientras el evento no haya pasado, poner otra.
+            let alarms = linkedAlarms
+            if !alarms.isEmpty {
+                alarmsCard(alarms)
+            }
+
             if canSetAlarm {
-                actionRow(title: appLocalized("Poner una alarma para ese día"), systemImage: "alarm.fill", tint: event.color) {
+                actionRow(
+                    title: alarms.isEmpty ? appLocalized("Poner una alarma para ese día") : appLocalized("Poner otra alarma"),
+                    systemImage: alarms.isEmpty ? "alarm.fill" : "plus.circle.fill",
+                    tint: event.color
+                ) {
                     showingAlarmEditor = true
                 }
+            }
+
+            // Compartida: las alarmas no viajan con ella, cada una se invita aparte.
+            if isShared && (canSetAlarm || !alarms.isEmpty) {
+                Text("Las alarmas no se comparten con el evento. Para que a tus amigos les suene una, ábrela y toca «Invitar amigos».")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, DS.Spacing.lg)
             }
 
             if !event.isReceivedShare {
@@ -289,6 +317,30 @@ struct CountdownDetailView: View {
         .cardSurface(padding: DS.Spacing.lg)
     }
 
+    /// Las alarmas de esta cuenta, como en la lista de Alarmas: tocar una la abre.
+    private func alarmsCard(_ alarms: [Reminder]) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: "alarm.fill").font(.caption)
+                Text("Alarmas")
+                    .font(.footnote.weight(.semibold))
+                    .textCase(.uppercase)
+            }
+            .foregroundStyle(.secondary)
+            ForEach(alarms) { reminder in
+                Button {
+                    Haptics.light()
+                    editingAlarm = reminder
+                } label: {
+                    ReminderRowView(reminder: reminder, nextOccurrence: nextOccurrence(for: reminder))
+                }
+                .buttonStyle(.pressable)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface(padding: DS.Spacing.lg)
+    }
+
     private func actionRow(
         title: String,
         systemImage: String,
@@ -322,6 +374,25 @@ struct CountdownDetailView: View {
     /// Hay alarma que poner mientras el evento no haya pasado.
     private var canSetAlarm: Bool {
         !event.status().isPast
+    }
+
+    /// Las alarmas unidas a esta cuenta que todavía existen.
+    private var linkedAlarms: [Reminder] {
+        let ids = CountdownLinkStore.shared.reminderIDs(for: event.id)
+        guard !ids.isEmpty else { return [] }
+        return reminders.filter { ids.contains($0.id) }
+    }
+
+    /// Propia compartida (Firestore, o iCloud de antes de la 1.1) o recibida.
+    private var isShared: Bool {
+        event.isReceivedShare || shareOverview?.isShared == true
+    }
+
+    /// La próxima vez que suena, entre todos sus horarios (como en la lista).
+    private func nextOccurrence(for reminder: Reminder) -> Date? {
+        reminder.allSchedules
+            .compactMap { RecurrenceEngine.nextOccurrences(rule: $0.recurrence, baseDate: $0.date, count: 1).first }
+            .min()
     }
 
     /// La alarma suena a la hora del evento o, si no tiene, a las 9:00 de ese día.
@@ -389,6 +460,7 @@ struct CountdownDetailView: View {
             try? await Task.sleep(for: .milliseconds(450))
             context.delete(event)
             try? context.save()
+            CountdownLinkStore.shared.forgetCountdown(id)
             await sharing.countdownDeleted(id: id, wasReceived: wasReceived)
         }
     }

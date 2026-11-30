@@ -17322,6 +17322,94 @@
           }
         }
       }
+    },
+    "Poner otra alarma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add another alarm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner otra alarma"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Definir outro alarme"
+          }
+        }
+      }
+    },
+    "Las alarmas no se comparten con el evento. Para que a tus amigos les suene una, ábrela y toca «Invitar amigos»." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarms aren't shared with the event. To have one ring for your friends too, open it and tap “Invite friends”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alarmas no se comparten con el evento. Para que a tus amigos les suene una, ábrela y toca «Invitar amigos»."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alarmes não são compartilhados com o evento. Para que um toque também para seus amigos, abra-o e toque em “Convidar amigos”."
+          }
+        }
+      }
+    },
+    "Esta alarma es de esta cuenta regresiva, que muestra todas sus alarmas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This alarm belongs to this countdown, which shows all of its alarms."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta alarma es de esta cuenta regresiva, que muestra todas sus alarmas."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este alarme pertence a esta contagem regressiva, que mostra todos os seus alarmes."
+          }
+        }
+      }
+    },
+    "Esta alarma es de esta cuenta regresiva, pero tus amigos del evento no la reciben. Para que les suene, invítalos aquí abajo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This alarm belongs to this countdown, but friends in the event don't get it. To have it ring for them, invite them below."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta alarma es de esta cuenta regresiva, pero tus amigos del evento no la reciben. Para que les suene, invítalos aquí abajo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este alarme pertence a esta contagem regressiva, mas seus amigos do evento não o recebem. Para que toque para eles, convide-os abaixo."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"

@@ -22,6 +22,8 @@ struct CountdownEditorView: View {
     var onDelete: (() -> Void)? = nil
     /// Llegó ya llena desde una alarma (`init(seed:)`).
     private var isSeeded = false
+    /// La alarma de la que sale (`init(seed:)`): se une a la cuenta al crearla.
+    private var seedReminderID: UUID? = nil
 
     @State private var draftID: UUID
     @State private var title: String
@@ -67,6 +69,7 @@ struct CountdownEditorView: View {
     init(seed: CountdownSeed) {
         self.init(editing: nil)
         isSeeded = true
+        seedReminderID = seed.reminderID
         _title = State(initialValue: seed.title)
         _notes = State(initialValue: seed.notes)
         _date = State(initialValue: seed.date)
@@ -329,6 +332,10 @@ struct CountdownEditorView: View {
         target.photoData = iconKind == .photo ? photoData : nil
         target.updatedAt = Date()
         try? modelContext.save()
+        // Creada desde una alarma: quedan unidas (la alarma sale en el detalle).
+        if event == nil, let seedReminderID {
+            CountdownLinkStore.shared.link(seedReminderID, to: target.id)
+        }
         // Si está compartida, los invitados ven el cambio (no-op si no lo está).
         let sharing = sharedService
         Task { await sharing.pushUpdateIfShared(countdown: target) }
@@ -352,6 +359,7 @@ struct CountdownEditorView: View {
             try? await Task.sleep(for: .milliseconds(400))
             context.delete(event)
             try? context.save()
+            CountdownLinkStore.shared.forgetCountdown(id)
             await sharing.countdownDeleted(id: id, wasReceived: wasReceived)
         }
     }
@@ -371,4 +379,6 @@ struct CountdownSeed: Identifiable {
     var iconKind: ReminderIconKind
     var iconValue: String
     var photoData: Data?
+    /// La alarma de la que sale: al crear la cuenta, queda unida a ella.
+    var reminderID: UUID? = nil
 }

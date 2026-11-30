@@ -17,6 +17,8 @@ struct RemindersListView: View {
     @Environment(\.requestReview) private var requestReview
 
     @Query(sort: [SortDescriptor(\Reminder.date)]) private var reminders: [Reminder]
+    /// Para la etiqueta ⏳ de las alarmas que pertenecen a una cuenta regresiva.
+    @Query private var countdownEvents: [CountdownEvent]
 
     @State private var showingNewEditor = false
     @State private var editorReminder: Reminder?
@@ -182,7 +184,7 @@ struct RemindersListView: View {
                 Haptics.light()
                 editorReminder = reminder
             } label: {
-                ReminderRowView(reminder: reminder, nextOccurrence: nextOccurrence)
+                ReminderRowView(reminder: reminder, nextOccurrence: nextOccurrence, countdownTitle: countdownTitle(for: reminder))
             }
             .buttonStyle(.pressable)
 
@@ -228,6 +230,12 @@ struct RemindersListView: View {
     private var filteredReminders: [Reminder] {
         guard !filterCategories.isEmpty else { return ownedReminders }
         return ownedReminders.filter { filterCategories.contains($0.category) }
+    }
+
+    /// El nombre de la cuenta regresiva a la que pertenece, si existe todavía.
+    private func countdownTitle(for reminder: Reminder) -> String? {
+        guard let id = CountdownLinkStore.shared.countdownID(for: reminder.id) else { return nil }
+        return countdownEvents.first { $0.id == id }?.title
     }
 
     private func nextOccurrence(for reminder: Reminder) -> Date? {

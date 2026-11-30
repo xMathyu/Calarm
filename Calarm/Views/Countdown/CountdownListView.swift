@@ -218,6 +218,8 @@ struct CountdownListView: View {
             modelContext.delete(event)
         }
         try? modelContext.save()
+        // Sus alarmas siguen sonando, ya sueltas.
+        CountdownLinkStore.shared.forgetCountdown(id)
         Haptics.warning()
         Task { await sharedService.countdownDeleted(id: id, wasReceived: wasReceived) }
     }

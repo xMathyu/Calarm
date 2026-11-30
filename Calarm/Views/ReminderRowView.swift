@@ -12,6 +12,8 @@ struct ReminderRowView: View {
     /// Apagado en listas que ya son de un solo día (la vista de mes), donde
     /// repetir "hoy" o el día de la semana junto a la hora no aporta nada.
     var showsDay: Bool = true
+    /// La cuenta regresiva a la que pertenece; nil en su propio detalle (ya se sabe).
+    var countdownTitle: String? = nil
 
     private var style: CategoryStyle { categoryStore.style(for: reminder) }
 
@@ -95,6 +97,7 @@ struct ReminderRowView: View {
             || reminder.recurrence.isRecurring
             || reminder.isReceivedShare
             || !reminder.additionalSchedules.isEmpty
+            || countdownTitle != nil
     }
 
     /// Recurrence / extra schedules / shared, as one quiet line under the time —
@@ -113,6 +116,15 @@ struct ReminderRowView: View {
             }
             if reminder.isReceivedShare {
                 badge(appLocalized("Compartido"), systemImage: "person.2.fill", tint: .secondary)
+            }
+            if let countdownTitle {
+                // El nombre del evento solo si dice algo más que el de la alarma
+                // (al crearla desde él, es el mismo).
+                badge(
+                    countdownTitle == reminder.title ? appLocalized("Cuenta regresiva") : countdownTitle,
+                    systemImage: "hourglass",
+                    tint: style.color
+                )
             }
         }
     }

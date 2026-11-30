@@ -60,6 +60,12 @@ struct ReminderEditorView: View {
     /// A new alarm that arrived with a name: what's on screen is a proposal to
     /// keep, so the baseline is the empty editor and closing saves it.
     private let seededTitle: Bool
+    /// La cuenta regresiva desde la que se crea una alarma NUEVA: al guardarse
+    /// queda unida a ella (`CountdownLinkStore`).
+    private let seedCountdownID: UUID?
+
+    /// Para enseñar la cuenta regresiva a la que pertenece la alarma.
+    @Query private var countdownEvents: [CountdownEvent]
 
     @State private var title: String
     @State private var notes: String
@@ -127,13 +133,16 @@ struct ReminderEditorView: View {
     /// esa alarma se guarda al cerrar aunque no se toque nada más.
     /// `template` llena todo el editor desde una alarma de arranque de la lista
     /// vacía; también se guarda al cerrar, porque elegirla ya es pedirla.
+    /// `countdownID`: se crea desde esa cuenta regresiva y queda unida a ella.
     init(
         editing reminder: Reminder? = nil,
         initialDate: Date? = nil,
         initialTitle: String? = nil,
-        template: AlarmTemplate? = nil
+        template: AlarmTemplate? = nil,
+        countdownID: UUID? = nil
     ) {
         self.editingReminder = reminder
+        self.seedCountdownID = reminder == nil ? countdownID : nil
         let seedTitle = template?.title ?? initialTitle ?? ""
         self.seededTitle = reminder == nil && !seedTitle.isEmpty
         if let r = reminder {
@@ -231,7 +240,11 @@ struct ReminderEditorView: View {
                 categorySection
                 statusSection
 
-                if targetReminder != nil, let next = nextRing, Self.worthCountingDown(next.rule) {
+                // Ya pertenece a una cuenta regresiva: se enseña (y no se ofrece
+                // crear otra). Si no, «Crear cuenta regresiva» cuando tiene sentido.
+                if let event = linkedCountdown {
+                    linkedCountdownSection(event)
+                } else if targetReminder != nil, let next = nextRing, Self.worthCountingDown(next.rule) {
                     countdownSection(next)
                 }
 
@@ -749,8 +762,63 @@ struct ReminderEditorView: View {
             // Sin foto, el ícono de la alarma (símbolo o emoji) tal cual.
             iconKind: usesPhoto ? .photo : (isEmojiIcon(symbolName) ? .emoji : .symbol),
             iconValue: symbolName,
-            photoData: usesPhoto ? photoData : nil
+            photoData: usesPhoto ? photoData : nil,
+            // Al crearla, la cuenta queda unida a esta alarma.
+            reminderID: targetReminder?.id
         )
+    }
+
+    /// La cuenta regresiva a la que pertenece: la guardada o, en una nueva que
+    /// todavía no se guardó, la de donde se creó. Nil si ya no existe.
+    private var linkedCountdown: CountdownEvent? {
+        let stored = targetReminder.flatMap { CountdownLinkStore.shared.countdownID(for: $0.id) }
+        guard let id = stored ?? seedCountdownID else { return nil }
+        return countdownEvents.first { $0.id == id }
+    }
+
+    private func linkedCountdownSection(_ event: CountdownEvent) -> some View {
+        Section {
+            // Una alarma nueva todavía no sale en el detalle: ahí solo se informa.
+            if editingReminder != nil {
+                NavigationLink {
+                    CountdownDetailView(event: event)
+                } label: {
+                    linkedCountdownLabel(event)
+                }
+            } else {
+                linkedCountdownLabel(event)
+            }
+        } header: {
+            Text("Cuenta regresiva")
+        } footer: {
+            Text(linkedCountdownFooter(event))
+        }
+    }
+
+    private func linkedCountdownLabel(_ event: CountdownEvent) -> some View {
+        HStack(spacing: DS.Spacing.md) {
+            Image(systemName: "hourglass")
+                .foregroundStyle(event.color)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(event.title)
+                    .foregroundStyle(.primary)
+                CountdownDateLabel(content: event.cardContent, now: Date())
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    /// Si el evento está compartido y la alarma no, sus amigos no la reciben:
+    /// se avisa (y «Invitar amigos» está justo debajo).
+    private func linkedCountdownFooter(_ event: CountdownEvent) -> String {
+        let eventShared = event.isReceivedShare || FirestoreShareStore.owned(event.id) != nil
+        let alarmShared = targetReminder?.isReceivedShare == true || shareOverview?.isShared == true
+        if eventShared, !alarmShared, targetReminder != nil {
+            return appLocalized("Esta alarma es de esta cuenta regresiva, pero tus amigos del evento no la reciben. Para que les suene, invítalos aquí abajo.")
+        }
+        return appLocalized("Esta alarma es de esta cuenta regresiva, que muestra todas sus alarmas.")
     }
 
     private var iconEditor: some View {
@@ -1008,6 +1076,10 @@ struct ReminderEditorView: View {
             modelContext.insert(new)
             autosave.reminder = new
             reminder = new
+            // Creada desde una cuenta regresiva: queda unida a ella.
+            if let seedCountdownID {
+                CountdownLinkStore.shared.link(new.id, to: seedCountdownID)
+            }
             Haptics.success()
         }
 
