@@ -522,24 +522,28 @@ Español:
 ```
 • Las alarmas que pones desde una cuenta regresiva ahora salen en su pantalla, y cada alarma muestra a qué cuenta pertenece. También al revés: la cuenta que creas desde una alarma queda unida a ella.
 • En una cuenta regresiva compartida, un aviso recuerda que las alarmas no se comparten con ella: cada una se invita aparte.
+• Corregido: al posponer una alarma con varios avisos, a veces no volvía a sonar. Ahora lo pospuesto siempre vuelve a sonar
 ```
 
 Inglés:
 ```
 • Alarms you set from a countdown now show up on its screen, and each alarm shows which countdown it belongs to. It works the other way too: a countdown you create from an alarm stays linked to it.
 • On a shared countdown, a note reminds you that alarms aren't shared with it: invite people to each alarm separately.
+• Fixed: snoozing an alarm with several alerts sometimes meant it didn't ring again. A snoozed alarm now always rings again
 ```
 
 Alemán:
 ```
 • Wecker, die du aus einem Countdown stellst, erscheinen jetzt auf seinem Bildschirm, und jeder Wecker zeigt, zu welchem Countdown er gehört. Auch umgekehrt: Ein Countdown, den du aus einem Wecker erstellst, bleibt mit ihm verbunden.
 • Bei einem geteilten Countdown erinnert ein Hinweis daran, dass Wecker nicht mitgeteilt werden: Lade zu jedem Wecker einzeln ein.
+• Behoben: Beim Schlummern eines Weckers mit mehreren Erinnerungen klingelte er manchmal nicht wieder. Jetzt klingelt ein geschlummerter Wecker immer erneut
 ```
 
 Portugués:
 ```
 • Os alarmes que você define a partir de uma contagem regressiva agora aparecem na tela dela, e cada alarme mostra a qual contagem pertence. Também ao contrário: a contagem que você cria a partir de um alarme fica ligada a ele.
 • Numa contagem regressiva compartilhada, um aviso lembra que os alarmes não são compartilhados com ela: convide para cada alarme separadamente.
+• Corrigido: ao adiar um alarme com vários avisos, às vezes ele não tocava de novo. Agora um alarme adiado sempre toca de novo
 ```
 
 ## Versión 1.1 (2026-11-24): cuenta obligatoria
