@@ -68,8 +68,8 @@ struct CalarmApp: App {
             // avisos) se calla con el mismo «Detener».
             await alarmScheduler.userStopped(alarmID: alarmID)
         }
-        // «Posponer» en una alarma con varios avisos: los pospuestos no se
-        // apilan con los avisos que vienen detrás.
+        // «Posponer» en una alarma con varios avisos: los otros pospuestos de
+        // la misma alarma se callan, y el de ahora queda siempre.
         SnoozeAlarmIntent.onSnooze = { alarmID in
             await alarmScheduler.userSnoozed(alarmID: alarmID)
         }

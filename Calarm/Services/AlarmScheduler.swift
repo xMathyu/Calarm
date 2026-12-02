@@ -413,10 +413,6 @@ final class AlarmScheduler {
 
     // MARK: - Varios avisos de una misma alarma
 
-    /// Cuánto puede llegar el siguiente aviso después de que termine un posponer
-    /// y aun así contar como «a la vez».
-    static let snoozeMergeWindow: TimeInterval = 60
-
     /// Hook de «Posponer».
     ///
     /// Una alarma con varios avisos (20 min antes, 10 antes y a la hora) son
@@ -425,35 +421,42 @@ final class AlarmScheduler {
     /// a sonar a las 9:50 junto con el aviso de las 9:50, a las 10:00 sonaban
     /// tres a la vez, y había que detenerlas una por una (2026-11-21).
     ///
-    /// Ahora de cada alarma queda una sola cosa por volver a sonar:
-    /// - lo que siga sonando o pospuesto de esa misma alarma se calla;
-    /// - si otro aviso de la alarma suena antes de que acabe el posponer (o casi
-    ///   a la vez), el pospuesto se detiene y ese aviso hace de posponer.
+    /// Al posponer, lo que siga sonando o pospuesto de esa misma alarma se calla:
+    /// queda un solo pospuesto, el de ahora.
     ///
-    /// `true` cuando el posponer quedó en manos del siguiente aviso.
-    @discardableResult
-    func userSnoozed(alarmID: UUID, now: Date = Date()) -> Bool {
+    /// Ese pospuesto NO se quita nunca, aunque otro aviso de la alarma vaya a
+    /// sonar antes de que acabe. Hasta 1.1.1 ese aviso «hacía de posponer» y el
+    /// pospuesto se detenía en el acto. Reportado el 2026-12-02: un despertador
+    /// con avisos a las 06:40 y a las 06:50, pospuesto a las 06:40 (el log decía
+    /// «el aviso de las 06:50 hace de posponer»), y no volvió a sonar nada. Si
+    /// ese aviso no suena, por lo que sea, la persona se queda sin despertador.
+    ///
+    /// Los dos pueden llegar a la vez, y no pasa nada: el primer toque (Detener
+    /// o Posponer) calla al otro. Con un posponer de 10 minutos y un aviso 10
+    /// minutos después, el aviso suena unos segundos antes que el pospuesto, y
+    /// al tocarlo el pospuesto se calla antes de volver a sonar. Así el
+    /// pospuesto solo se oye si el aviso falla.
+    func userSnoozed(alarmID: UUID, now: Date = Date()) {
         guard let owner = store.owner(ofAlarmID: alarmID),
               let systemAlarms = try? manager.alarms
-        else { return false }
-        let entries = store.allEntries(forOwner: owner.ownerID)
-        stopRingingOrSnoozed(entries, systemAlarms: systemAlarms, except: alarmID, now: now)
-
-        // Lo que dura el posponer se lee de la propia alarma: es el que tenía
-        // Ajustes cuando se programó, que puede no ser el de ahora.
-        guard let snooze = systemAlarms.first(where: { $0.id == alarmID })?.countdownDuration?.postAlert,
-              let next = Self.avisoCoveringSnooze(
-                  entries,
-                  snoozedID: alarmID,
-                  snoozeSeconds: snooze,
-                  inSystem: Set(systemAlarms.map(\.id)),
-                  now: now
-              )
-        else { return false }
-        try? manager.stop(id: alarmID)
-        let when = next.formatted(date: .omitted, time: .shortened)
-        ShareDiagnostics.log("🔕 Posponer: el aviso de las \(when) hace de posponer")
-        return true
+        else { return }
+        stopRingingOrSnoozed(
+            store.allEntries(forOwner: owner.ownerID),
+            systemAlarms: systemAlarms,
+            except: alarmID,
+            now: now
+        )
+        // Rastro en Diagnóstico de cada posponer: sin él no se puede saber, ante
+        // un «no volvió a sonar», si la alarma quedó de verdad en cuenta regresiva.
+        let aviso = owner.fireDate.formatted(date: .omitted, time: .shortened)
+        let snoozed = systemAlarms.first { $0.id == alarmID }
+        if let snoozed, snoozed.state == .countdown, let seconds = snoozed.countdownDuration?.postAlert {
+            let when = now.addingTimeInterval(seconds).formatted(date: .omitted, time: .shortened)
+            ShareDiagnostics.log("💤 Posponer el aviso de las \(aviso): vuelve a sonar a las \(when)")
+        } else {
+            let state = snoozed.map { "\($0.state)" } ?? "ya no está en AlarmKit"
+            ShareDiagnostics.log("⚠️ Posponer el aviso de las \(aviso): no quedó en cuenta regresiva (\(state))")
+        }
     }
 
     /// Hook de «Detener»: lo demás de la misma alarma que esté sonando o
@@ -462,6 +465,7 @@ final class AlarmScheduler {
         guard let owner = store.owner(ofAlarmID: alarmID),
               let systemAlarms = try? manager.alarms
         else { return }
+        ShareDiagnostics.log("⏹️ Detener el aviso de las \(owner.fireDate.formatted(date: .omitted, time: .shortened))")
         stopRingingOrSnoozed(
             store.allEntries(forOwner: owner.ownerID),
             systemAlarms: systemAlarms,
@@ -503,24 +507,6 @@ final class AlarmScheduler {
             if state == .scheduled { return nil }
             return entry.fireDate <= now ? entry.alarmID : nil
         }
-    }
-
-    /// El aviso de la misma alarma que suena antes de que termine el posponer, o
-    /// como mucho `snoozeMergeWindow` después. Solo cuenta uno que AlarmKit
-    /// tenga de verdad (`inSystem`): si el sistema lo perdió, quitar el posponer
-    /// dejaría la alarma muda.
-    static func avisoCoveringSnooze(
-        _ entries: [(alarmID: UUID, fireDate: Date)],
-        snoozedID: UUID,
-        snoozeSeconds: TimeInterval,
-        inSystem: Set<UUID>,
-        now: Date
-    ) -> Date? {
-        let deadline = now.addingTimeInterval(snoozeSeconds + snoozeMergeWindow)
-        return entries
-            .filter { $0.alarmID != snoozedID && $0.fireDate > now && $0.fireDate <= deadline && inSystem.contains($0.alarmID) }
-            .map(\.fireDate)
-            .min()
     }
 
     // MARK: - Private
