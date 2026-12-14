@@ -511,6 +511,42 @@ Alemán:
 • Behoben: Auf einem iPhone, dessen Sprache Calarm nicht spricht, erschien die App halb auf Spanisch, mit englischen Datumsangaben. Jetzt erscheint sie vollständig auf Englisch
 ```
 
+## Versión 1.1.2 (2026-12-14): flexiones y sentadillas
+
+Primero a TestFlight. Las flexiones usan la cámara frontal con el modelo de postura de Vision,
+todo en el teléfono: el permiso de cámara (`NSCameraUsageDescription`) ahora nombra también
+las flexiones. No cambia App Privacy: no se recoge ningún dato nuevo.
+
+### What's New (1.1.2)
+
+Español:
+```
+• Nuevos retos para levantarte: «Flexiones» y «Sentadillas».
+• En las flexiones, apoya el teléfono de pie en el suelo, mirando hacia ti: la cámara cuenta cada flexión. No se graba nada y nada sale del teléfono. Si prefieres no usar la cámara, se cuentan con la pantalla.
+• En las sentadillas, el teléfono va en la mano y el sensor de movimiento cuenta cada una
+```
+
+Inglés:
+```
+• New get-up challenges: "Push-ups" and "Squats".
+• For push-ups, stand the phone up on the floor, facing you: the camera counts each push-up. Nothing is recorded and nothing leaves your phone. If you'd rather not use the camera, they're counted with the screen.
+• For squats, hold the phone in your hand and the motion sensor counts each one
+```
+
+Alemán:
+```
+• Neue Aufsteh-Aufgaben: „Liegestütze" und „Kniebeugen".
+• Bei Liegestützen stellst du das Telefon aufrecht auf den Boden, zu dir gerichtet: Die Kamera zählt jeden Liegestütz. Nichts wird aufgenommen und nichts verlässt dein Telefon. Wenn du die Kamera lieber nicht nutzt, wird mit dem Bildschirm gezählt.
+• Bei Kniebeugen hältst du das Telefon in der Hand und der Bewegungssensor zählt jede einzelne
+```
+
+Portugués:
+```
+• Novos desafios para levantar: "Flexões" e "Agachamentos".
+• Nas flexões, apoie o celular em pé no chão, virado para você: a câmera conta cada flexão. Nada é gravado e nada sai do celular. Se preferir não usar a câmera, elas são contadas com a tela.
+• Nos agachamentos, o celular fica na mão e o sensor de movimento conta cada um
+```
+
 ## Versión 1.1.1 (2026-11-30): las alarmas de una cuenta regresiva
 
 Primero a TestFlight. La unión alarma ↔ cuenta es de cada dispositivo (`CountdownLinkStore`,
