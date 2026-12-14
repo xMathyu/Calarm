@@ -3,6 +3,7 @@
 //  Calarm
 //
 
+import AVFoundation
 import SwiftUI
 
 /// Elige el reto de una alarma: tipo, dificultad, si se puede posponer y, para
@@ -153,6 +154,12 @@ struct ChallengePickerView: View {
 
     private func select(_ kind: WakeChallenge.Kind?) {
         Haptics.selection()
+        // Las flexiones se cuentan con la cámara: el permiso se pide al elegirlas,
+        // no con la alarma sonando. Si se niega, se cuentan con la pantalla.
+        if kind == .pushups, selection?.kind != .pushups, PoseCamera.isAvailable,
+           AVCaptureDevice.authorizationStatus(for: .video) == .notDetermined {
+            Task { _ = await AVCaptureDevice.requestAccess(for: .video) }
+        }
         withAnimation(DS.Motion.snappy) {
             guard let kind else {
                 selection = nil

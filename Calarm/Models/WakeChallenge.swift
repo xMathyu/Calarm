@@ -61,6 +61,8 @@ struct WakeChallenge: Codable, Hashable, Sendable {
         case reflex
         // Levantarte
         case qr
+        case pushups
+        case squats
 
         var id: String { rawValue }
 
@@ -69,7 +71,7 @@ struct WakeChallenge: Codable, Hashable, Sendable {
             case .math, .memory, .order, .pairs, .colors, .odd, .typing: .mind
             case .flap, .hurdles, .cannon, .sling: .arcade
             case .shake, .steps, .tilt, .reflex: .body
-            case .qr: .getUp
+            case .qr, .pushups, .squats: .getUp
             }
         }
 
@@ -95,6 +97,8 @@ struct WakeChallenge: Codable, Hashable, Sendable {
             case .tilt: appLocalized("Laberinto")
             case .reflex: appLocalized("Atrapa")
             case .qr: appLocalized("Código QR")
+            case .pushups: appLocalized("Flexiones")
+            case .squats: appLocalized("Sentadillas")
             }
         }
 
@@ -116,6 +120,8 @@ struct WakeChallenge: Codable, Hashable, Sendable {
             case .tilt: appLocalized("Inclina el teléfono para llevar la bola hasta la salida.")
             case .reflex: appLocalized("Toca los objetivos que aparecen antes de que desaparezcan.")
             case .qr: appLocalized("Escanea un código QR o de barras que registres, por ejemplo el de la pasta de dientes.")
+            case .pushups: appLocalized("Apoya el teléfono de pie en el suelo, mirando hacia ti, y haz flexiones delante: la cámara cuenta cada una.")
+            case .squats: appLocalized("Haz sentadillas con el teléfono en la mano: el sensor de movimiento cuenta cada una.")
             }
         }
 
@@ -137,6 +143,8 @@ struct WakeChallenge: Codable, Hashable, Sendable {
             case .tilt: "circle.dotted.and.circle"
             case .reflex: "scope"
             case .qr: "qrcode.viewfinder"
+            case .pushups: "figure.core.training"
+            case .squats: "figure.strengthtraining.functional"
             }
         }
     }

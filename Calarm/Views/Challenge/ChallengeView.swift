@@ -135,6 +135,10 @@ struct ChallengeView: View {
             ReflexChallengeGame(difficulty: challenge.difficulty, onSolved: handleSolved)
         case .qr:
             QRChallengeGame(expectedCode: challenge.code ?? "", onSolved: handleSolved)
+        case .pushups:
+            PushupsChallengeGame(difficulty: challenge.difficulty, isPractice: isPractice, onSolved: handleSolved)
+        case .squats:
+            SquatsChallengeGame(difficulty: challenge.difficulty, onSolved: handleSolved)
         }
     }
 

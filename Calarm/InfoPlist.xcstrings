@@ -53,19 +53,19 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calarmi uses the camera to read the QR code or barcode that turns off an alarm with the “QR code” challenge."
+            "value" : "Calarmi uses the camera to read the QR code or barcode that turns off an alarm with the “QR code” challenge, and to count your push-ups in the “Push-ups” challenge. Images aren't saved and never leave your phone."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Calarmi usa la cámara para leer el código QR o de barras que apaga una alarma con el reto «Código QR»."
+            "value" : "Calarmi usa la cámara para leer el código QR o de barras que apaga una alarma con el reto «Código QR» y para contar tus flexiones en el reto «Flexiones». Las imágenes no se guardan ni salen del teléfono."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Calarmi usa a câmera para ler o QR code ou o código de barras que desliga um alarme com o desafio “Código QR”."
+            "value" : "O Calarmi usa a câmera para ler o QR code ou o código de barras que desliga um alarme com o desafio “Código QR” e para contar suas flexões no desafio “Flexões”. As imagens não são salvas nem saem do seu celular."
           }
         }
       }

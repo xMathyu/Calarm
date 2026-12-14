@@ -17410,6 +17410,534 @@
           }
         }
       }
+    },
+    "Flexiones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Push-ups"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flexiones"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flexões"
+          }
+        }
+      }
+    },
+    "Sentadillas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Squats"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sentadillas"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agachamentos"
+          }
+        }
+      }
+    },
+    "Haz sentadillas con el teléfono en la mano: el sensor de movimiento cuenta cada una." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do squats with the phone in your hand: the motion sensor counts each one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz sentadillas con el teléfono en la mano: el sensor de movimiento cuenta cada una."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faça agachamentos com o celular na mão: o sensor de movimento conta cada um."
+          }
+        }
+      }
+    },
+    "Deja el teléfono en el suelo, boca arriba, bajo tu cara." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the phone on the floor, face up, under your face."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja el teléfono en el suelo, boca arriba, bajo tu cara."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coloque o celular no chão, com a tela para cima, embaixo do seu rosto."
+          }
+        }
+      }
+    },
+    "Baja hasta casi tocar la pantalla con la cara." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go down until your face almost touches the screen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja hasta casi tocar la pantalla con la cara."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desça até o rosto quase encostar na tela."
+          }
+        }
+      }
+    },
+    "¡Ahora sube!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Now push up!"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¡Ahora sube!"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agora suba!"
+          }
+        }
+      }
+    },
+    "Si no cuenta, toca la pantalla con la nariz o la barbilla." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If it doesn't count, touch the screen with your nose or chin."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si no cuenta, toca la pantalla con la nariz o la barbilla."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se não contar, toque a tela com o nariz ou o queixo."
+          }
+        }
+      }
+    },
+    "Toca la pantalla con la nariz o la barbilla en cada flexión." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch the screen with your nose or chin on each push-up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca la pantalla con la nariz o la barbilla en cada flexión."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque a tela com o nariz ou o queixo a cada flexão."
+          }
+        }
+      }
+    },
+    "flexiones" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "push-ups"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flexiones"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "flexões"
+          }
+        }
+      }
+    },
+    "Sujeta el teléfono delante del pecho y haz sentadillas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the phone in front of your chest and squat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sujeta el teléfono delante del pecho y haz sentadillas."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segure o celular na frente do peito e faça agachamentos."
+          }
+        }
+      }
+    },
+    "Baja hasta que los muslos queden paralelos al suelo y vuelve a subir." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Go down until your thighs are parallel to the floor, then stand back up."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja hasta que los muslos queden paralelos al suelo y vuelve a subir."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desça até as coxas ficarem paralelas ao chão e volte a subir."
+          }
+        }
+      }
+    },
+    "sentadillas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "squats"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "sentadillas"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agachamentos"
+          }
+        }
+      }
+    },
+    "Apoya el teléfono de pie en el suelo, mirando hacia ti, y haz flexiones delante: la cámara cuenta cada una." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand the phone on the floor facing you and do push-ups in front of it: the camera counts each one."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apoya el teléfono de pie en el suelo, mirando hacia ti, y haz flexiones delante: la cámara cuenta cada una."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apoie o celular em pé no chão, virado para você, e faça flexões na frente dele: a câmera conta cada uma."
+          }
+        }
+      }
+    },
+    "Apoya el teléfono de pie en el suelo, a un metro, mirando hacia ti." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand the phone on the floor about a meter away, facing you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apoya el teléfono de pie en el suelo, a un metro, mirando hacia ti."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apoie o celular em pé no chão, a um metro, virado para você."
+          }
+        }
+      }
+    },
+    "Ponte en posición de flexión, con los brazos estirados y los hombros y las manos a la vista." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get into push-up position, arms straight, with your shoulders and hands in view."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ponte en posición de flexión, con los brazos estirados y los hombros y las manos a la vista."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fique em posição de flexão, com os braços esticados e os ombros e as mãos à vista."
+          }
+        }
+      }
+    },
+    "Baja el pecho hacia el suelo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lower your chest toward the floor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja el pecho hacia el suelo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desça o peito em direção ao chão."
+          }
+        }
+      }
+    },
+    "Baja" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Down"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baja"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desça"
+          }
+        }
+      }
+    },
+    "Sube" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sube"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suba"
+          }
+        }
+      }
+    },
+    "La cámara solo cuenta: no se graba nada y nada sale del teléfono." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera only counts: nothing is recorded or leaves your phone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cámara solo cuenta: no se graba nada y nada sale del teléfono."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A câmera só conta: nada é gravado nem sai do seu celular."
+          }
+        }
+      }
+    },
+    "¿No te ve? Enciende la luz o cuenta sin la cámara." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can't see you? Turn on a light or count without the camera."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿No te ve? Enciende la luz o cuenta sin la cámara."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não está te vendo? Acenda a luz ou conte sem a câmera."
+          }
+        }
+      }
+    },
+    "Contar sin la cámara" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count without the camera"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contar sin la cámara"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contar sem a câmera"
+          }
+        }
+      }
+    },
+    "Contar con la cámara" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Count with the camera"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contar con la cámara"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contar com a câmera"
+          }
+        }
+      }
+    },
+    "Para contar con la cámara, permite el acceso a la cámara en Ajustes." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To count with the camera, allow camera access in Settings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para contar con la cámara, permite el acceso a la cámara en Ajustes."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para contar com a câmera, permita o acesso à câmera nos Ajustes."
+          }
+        }
+      }
+    },
+    "La cámara no está disponible ahora mismo." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The camera isn't available right now."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La cámara no está disponible ahora mismo."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A câmera não está disponível agora."
+          }
+        }
+      }
     }
   },
   "version" : "1.1"
