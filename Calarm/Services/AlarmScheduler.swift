@@ -441,7 +441,7 @@ final class AlarmScheduler {
               let systemAlarms = try? manager.alarms
         else { return }
         stopRingingOrSnoozed(
-            store.allEntries(forOwner: owner.ownerID),
+            entriesOfSameAlarm(as: owner.ownerID),
             systemAlarms: systemAlarms,
             except: alarmID,
             now: now
@@ -461,17 +461,41 @@ final class AlarmScheduler {
 
     /// Hook de «Detener»: lo demás de la misma alarma que esté sonando o
     /// pospuesto se calla también. Antes detener una dejaba sonando las otras.
+    ///
+    /// «La misma alarma» incluye los refuerzos de su reto, que van con otro
+    /// dueño. Una alerta de AlarmKit no se apaga sola, así que con el teléfono
+    /// lejos la alarma y sus refuerzos de los 2, 5 y 10 minutos acaban sonando
+    /// todos a la vez. Hasta 1.1.2 «Detener» en una dejaba sonando las del otro
+    /// dueño. Lo reportó un amigo el 2026-12-11: «Detener» en el aviso de las
+    /// 4:25 a las 4:51, y un minuto después aún quedaban 2 sonando. Lo que no
+    /// se resolvió vuelve a sonar al minuto igual (`insistAfterStop`), una
+    /// sola vez y no amontonado.
     func userStopped(alarmID: UUID, now: Date = Date()) {
         guard let owner = store.owner(ofAlarmID: alarmID),
               let systemAlarms = try? manager.alarms
         else { return }
         ShareDiagnostics.log("⏹️ Detener el aviso de las \(owner.fireDate.formatted(date: .omitted, time: .shortened))")
         stopRingingOrSnoozed(
-            store.allEntries(forOwner: owner.ownerID),
+            entriesOfSameAlarm(as: owner.ownerID),
             systemAlarms: systemAlarms,
             except: alarmID,
             now: now
         )
+    }
+
+    /// Los dueños que forman una misma alarma de Calarm: la principal y los
+    /// refuerzos de su reto (ver `ReminderScheduler.backupOwnerID`). Un dueño
+    /// del calendario va solo.
+    static func ownerIDsOfSameAlarm(as ownerID: String) -> [String] {
+        guard let reminderID = ReminderScheduler.reminderID(fromOwnerID: ownerID) else { return [ownerID] }
+        return [
+            ReminderScheduler.ownerID(forReminderID: reminderID),
+            ReminderScheduler.backupOwnerID(forReminderID: reminderID),
+        ]
+    }
+
+    private func entriesOfSameAlarm(as ownerID: String) -> [(alarmID: UUID, fireDate: Date)] {
+        Self.ownerIDsOfSameAlarm(as: ownerID).flatMap { store.allEntries(forOwner: $0) }
     }
 
     private func stopRingingOrSnoozed(
