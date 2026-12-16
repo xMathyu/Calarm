@@ -124,7 +124,7 @@ struct ChallengePickerView: View {
             }
         } label: {
             HStack(spacing: DS.Spacing.md) {
-                Image(systemName: kind?.systemImage ?? "bell.slash")
+                ChallengeKindIcon(kind: kind)
                     .font(.title3)
                     .foregroundStyle(isSelected ? Color.accentColor : .secondary)
                     .frame(width: 28)

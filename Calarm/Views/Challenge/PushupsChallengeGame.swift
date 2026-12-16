@@ -287,10 +287,10 @@ private struct PushupsSensorGame<Options: View>: View {
             ZStack {
                 PushupsRing(progress: progress)
                 VStack(spacing: DS.Spacing.xs) {
-                    Image(systemName: "figure.core.training")
-                        .font(.system(size: 44, weight: .medium))
+                    ExerciseGlyph(pose: .pushup)
+                        .frame(width: 52, height: 52)
                         .foregroundStyle(Color.accentColor)
-                        .symbolEffect(.bounce, value: reps)
+                        .glyphBounce(on: reps)
                     Text(appLocalized("\(reps) / \(required)"))
                         .font(.system(.title2, design: .rounded, weight: .bold))
                         .monospacedDigit()

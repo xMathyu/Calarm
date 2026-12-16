@@ -143,6 +143,8 @@ struct WakeChallenge: Codable, Hashable, Sendable {
             case .tilt: "circle.dotted.and.circle"
             case .reflex: "scope"
             case .qr: "qrcode.viewfinder"
+            // SF Symbols no tiene flexiones ni sentadillas: lo que se ve es
+            // `ExerciseGlyph` (en `ChallengeKindIcon`); estos solo por si acaso.
             case .pushups: "figure.core.training"
             case .squats: "figure.strengthtraining.functional"
             }

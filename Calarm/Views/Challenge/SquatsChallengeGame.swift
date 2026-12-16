@@ -49,10 +49,10 @@ struct SquatsChallengeGame: View {
             ZStack {
                 SquatsRing(progress: progress)
                 VStack(spacing: DS.Spacing.xs) {
-                    Image(systemName: "figure.strengthtraining.functional")
-                        .font(.system(size: 44, weight: .medium))
+                    ExerciseGlyph(pose: .squat)
+                        .frame(width: 52, height: 52)
                         .foregroundStyle(Color.accentColor)
-                        .symbolEffect(.bounce, value: sensor.squats)
+                        .glyphBounce(on: sensor.squats)
                     Text(appLocalized("\(sensor.squats) / \(required)"))
                         .font(.system(.title2, design: .rounded, weight: .bold))
                         .monospacedDigit()
