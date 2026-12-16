@@ -523,28 +523,32 @@ Español:
 ```
 • Nuevos retos para levantarte: «Flexiones» y «Sentadillas».
 • En las flexiones, apoya el teléfono de pie en el suelo, mirando hacia ti: la cámara cuenta cada flexión. No se graba nada y nada sale del teléfono. Si prefieres no usar la cámara, se cuentan con la pantalla.
-• En las sentadillas, el teléfono va en la mano y el sensor de movimiento cuenta cada una
+• En las sentadillas, el teléfono va en la mano y el sensor de movimiento cuenta cada una.
+• Al agregar otro horario a una alarma, ahora empieza el mismo día, una hora después del primero, y se repite como él.
 ```
 
 Inglés:
 ```
 • New get-up challenges: "Push-ups" and "Squats".
 • For push-ups, stand the phone up on the floor, facing you: the camera counts each push-up. Nothing is recorded and nothing leaves your phone. If you'd rather not use the camera, they're counted with the screen.
-• For squats, hold the phone in your hand and the motion sensor counts each one
+• For squats, hold the phone in your hand and the motion sensor counts each one.
+• A newly added schedule now starts the same day, an hour after the first one, and repeats like it.
 ```
 
 Alemán:
 ```
 • Neue Aufsteh-Aufgaben: „Liegestütze" und „Kniebeugen".
 • Bei Liegestützen stellst du das Telefon aufrecht auf den Boden, zu dir gerichtet: Die Kamera zählt jeden Liegestütz. Nichts wird aufgenommen und nichts verlässt dein Telefon. Wenn du die Kamera lieber nicht nutzt, wird mit dem Bildschirm gezählt.
-• Bei Kniebeugen hältst du das Telefon in der Hand und der Bewegungssensor zählt jede einzelne
+• Bei Kniebeugen hältst du das Telefon in der Hand und der Bewegungssensor zählt jede einzelne.
+• Eine neu hinzugefügte Zeit beginnt jetzt am selben Tag, eine Stunde nach der ersten, und wiederholt sich wie sie.
 ```
 
 Portugués:
 ```
 • Novos desafios para levantar: "Flexões" e "Agachamentos".
 • Nas flexões, apoie o celular em pé no chão, virado para você: a câmera conta cada flexão. Nada é gravado e nada sai do celular. Se preferir não usar a câmera, elas são contadas com a tela.
-• Nos agachamentos, o celular fica na mão e o sensor de movimento conta cada um
+• Nos agachamentos, o celular fica na mão e o sensor de movimento conta cada um.
+• Um horário recém-adicionado agora começa no mesmo dia, uma hora depois do primeiro, e se repete como ele.
 ```
 
 ## Versión 1.1.1 (2026-11-30): las alarmas de una cuenta regresiva
