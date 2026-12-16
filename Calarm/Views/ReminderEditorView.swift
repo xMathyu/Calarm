@@ -457,7 +457,7 @@ struct ReminderEditorView: View {
             Button {
                 Haptics.light()
                 withAnimation(DS.Motion.snappy) {
-                    additionalSchedules.append(AlarmSchedule(date: newScheduleDate(), recurrence: .once))
+                    additionalSchedules.append(.added(after: date, recurrence: recurrence))
                 }
             } label: {
                 Label("Agregar horario", systemImage: "calendar.badge.plus")
@@ -608,12 +608,6 @@ struct ReminderEditorView: View {
         default:
             return true
         }
-    }
-
-    /// A sensible default for a freshly-added schedule: the day after the primary
-    /// date, same time, so the user just tweaks it.
-    private func newScheduleDate() -> Date {
-        Calendar.current.date(byAdding: .day, value: 1, to: date) ?? date
     }
 
     /// El tono de esta alarma. Por omisión sigue el de Ajustes, así que la fila

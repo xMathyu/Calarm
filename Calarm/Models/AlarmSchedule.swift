@@ -29,4 +29,17 @@ struct AlarmSchedule: Codable, Identifiable, Hashable {
         get { (try? JSONDecoder().decode(RecurrenceRule.self, from: recurrenceData)) ?? .once }
         set { recurrenceData = (try? JSONEncoder().encode(newValue)) ?? Data() }
     }
+
+    /// El horario que suma «Agregar horario» a uno que suena en `date` con
+    /// `recurrence`: misma repetición, el mismo día y una hora después, para
+    /// cambiarle solo lo que haga falta. Igual que `AlarmSchedule.addedAfter`
+    /// en Android.
+    ///
+    /// Antes era el día siguiente y sin repetir. Con una repetición diaria o
+    /// semanal la fecha deja de verse (solo la hora), y el horario no sonaba
+    /// hasta mañana aunque tuviera una hora de hoy: «no suenan los horarios
+    /// extra» (reporte de Android, 2026-12-15).
+    static func added(after date: Date, recurrence: RecurrenceRule) -> AlarmSchedule {
+        AlarmSchedule(date: date.addingTimeInterval(3600), recurrence: recurrence)
+    }
 }
