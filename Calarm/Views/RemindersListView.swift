@@ -90,11 +90,24 @@ struct RemindersListView: View {
                     openNewEditorIfRequested()
                 }
                 .onReceive(NotificationCenter.default.publisher(for: .calarmOpenReminder)) { note in
-                    guard let id = note.object as? UUID,
-                          let reminder = reminders.first(where: { $0.id == id }) else { return }
-                    editorReminder = reminder
+                    // Atendida aquí: que no se vuelva a abrir al reaparecer la lista.
+                    _ = OpenReminderRequest.consume()
+                    guard let id = note.object as? UUID else { return }
+                    openEditor(forReminderID: id)
+                }
+                // Siri, Spotlight o una notificación con la app cerrada: la
+                // petición llegó antes que la lista.
+                .task {
+                    if let id = OpenReminderRequest.consume() {
+                        openEditor(forReminderID: id)
+                    }
                 }
         }
+    }
+
+    private func openEditor(forReminderID id: UUID) {
+        guard let reminder = reminders.first(where: { $0.id == id }) else { return }
+        editorReminder = reminder
     }
 
     private func openNewEditorIfRequested() {

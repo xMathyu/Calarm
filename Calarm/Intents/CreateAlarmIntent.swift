@@ -47,7 +47,7 @@ struct CreateAlarmIntent: AppIntent {
     }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ReturnsValue<AlarmEntity> & ProvidesDialog {
         // The time is the only thing we truly need. If the user didn't say one,
         // ask for it now (a single Siri prompt) — that is the only question the
         // intent is allowed to ask.
@@ -74,10 +74,9 @@ struct CreateAlarmIntent: AppIntent {
         let resolvedDate = AlarmSuggestionsService.rollIntoFuture(spokenDate, recurrence: spokenRule)
         let resolvedRecurrence = recurrence?.rule(basedOn: resolvedDate) ?? .once
 
-        // Match the main app's SwiftData configuration so the reminder appears
-        // in the list and syncs to iCloud the same way as one created manually.
-        let container = try Self.makeSharedContainer()
-        let context = container.mainContext
+        // The app's own container (`CalarmModelContainer`), so the reminder shows
+        // up in the list at once and syncs to iCloud like one created by hand.
+        let context = CalarmModelContainer.shared.mainContext
 
         let reminder = Reminder(
             title: trimmed,
@@ -99,6 +98,9 @@ struct CreateAlarmIntent: AppIntent {
         // next time the user opens the app and grants permission.
         _ = try? await alarmScheduler.requestAuthorization()
         await scheduler.syncAlarms(for: reminder)
+        // Shared invitees and trusted helpers, the widget and Spotlight.
+        NotificationCenter.default.post(name: .calarmLocalRemindersChanged, object: reminder.id)
+        AlarmIntentActions.didChangeAlarms()
 
         let formatter = DateFormatter()
         formatter.dateStyle = .short
@@ -110,22 +112,8 @@ struct CreateAlarmIntent: AppIntent {
         // translation in the catalog); the recurrence/lead time are applied to the
         // alarm even though the spoken confirmation stays concise.
         return .result(
+            value: AlarmEntity(reminder: reminder),
             dialog: "Listo, alarma '\(trimmed)' creada para \(formattedDate)"
         )
-    }
-
-    // MARK: - Shared container
-
-    /// Builds a `ModelContainer` configured identically to `CalarmApp` so the
-    /// intent writes to the same SwiftData store the app reads from.
-    private static func makeSharedContainer() throws -> ModelContainer {
-        let schema = CalarmSchema.schema
-        let cloudConfig = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
-        do {
-            return try ModelContainer(for: schema, configurations: cloudConfig)
-        } catch {
-            let localConfig = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
-            return try ModelContainer(for: schema, configurations: localConfig)
-        }
     }
 }

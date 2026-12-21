@@ -22,53 +22,55 @@ struct DailyBriefingIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let reminders = try Self.fetchTodayReminders()
+        let items = Self.todayItems()
 
-        guard !reminders.isEmpty else {
+        guard !items.isEmpty else {
             return .result(dialog: "No tienes alarmas para hoy.")
         }
 
-        let dialog = await Self.naturalSummary(for: reminders)
-            ?? Self.fallbackSummary(for: reminders)
+        let dialog = await Self.naturalSummary(for: items)
+            ?? Self.fallbackSummary(for: items)
 
         return .result(dialog: IntentDialog(stringLiteral: dialog))
     }
 
     // MARK: - Data
 
-    @MainActor
-    private static func fetchTodayReminders() throws -> [Reminder] {
-        let container = try makeSharedContainer()
-        let context = container.mainContext
+    /// One alarm ringing today, already resolved to the time it rings.
+    private struct TodayItem {
+        let title: String
+        let category: String
+        let time: Date
+    }
 
+    /// Today's enabled alarms in the order they ring. Every schedule counts (not
+    /// just the main one), and so do the ones that already rang earlier today.
+    @MainActor
+    private static func todayItems() -> [TodayItem] {
+        let context = CalarmModelContainer.shared.mainContext
         let calendar = Calendar.current
-        let now = Date()
-        let startOfDay = calendar.startOfDay(for: now)
+        let startOfDay = calendar.startOfDay(for: Date())
         let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) ?? startOfDay
 
-        let descriptor = FetchDescriptor<Reminder>(
-            sortBy: [SortDescriptor(\.date)]
-        )
-        let all = (try? context.fetch(descriptor)) ?? []
-
-        // Include reminders whose `date` is today OR whose next occurrence is today.
-        return all.filter { reminder in
-            guard reminder.isEnabled else { return false }
-            let baseHits = reminder.date >= startOfDay && reminder.date < endOfDay
-            if baseHits { return true }
-            let next = RecurrenceEngine.nextOccurrences(
-                rule: reminder.recurrence,
-                baseDate: reminder.date,
-                count: 1
-            ).first
-            if let next, next >= startOfDay && next < endOfDay { return true }
-            return false
-        }
+        let reminders = (try? context.fetch(FetchDescriptor<Reminder>())) ?? []
+        return reminders
+            .filter(\.isEnabled)
+            .compactMap { reminder -> TodayItem? in
+                let first = reminder.allSchedules
+                    .flatMap {
+                        RecurrenceEngine.occurrences(rule: $0.recurrence, baseDate: $0.date, from: startOfDay, to: endOfDay)
+                    }
+                    .min()
+                guard let first else { return nil }
+                return TodayItem(title: reminder.title, category: reminder.category.localizedTitle, time: first)
+            }
+            .sorted { $0.time < $1.time }
     }
 
     // MARK: - Summarization
 
-    private static func naturalSummary(for reminders: [Reminder]) async -> String? {
+    @MainActor
+    private static func naturalSummary(for items: [TodayItem]) async -> String? {
         guard case .available = SystemLanguageModel.default.availability else {
             return nil
         }
@@ -78,13 +80,8 @@ struct DailyBriefingIntent: AppIntent {
         timeFormatter.dateStyle = .none
         timeFormatter.locale = LocalizationManager.shared.currentLocale
 
-        let lines = reminders.map { reminder -> String in
-            let next = RecurrenceEngine.nextOccurrences(
-                rule: reminder.recurrence,
-                baseDate: reminder.date,
-                count: 1
-            ).first ?? reminder.date
-            return "- \(timeFormatter.string(from: next)): \(reminder.title) [\(reminder.category.localizedTitle)]"
+        let lines = items.map { item in
+            "- \(timeFormatter.string(from: item.time)): \(item.title) [\(item.category)]"
         }.joined(separator: "\n")
 
         let instructions = Instructions("""
@@ -103,7 +100,7 @@ struct DailyBriefingIntent: AppIntent {
 
         let prompt = """
         User locale: \(LocalizationManager.shared.currentLocale.identifier)
-        Number of alarms today: \(reminders.count)
+        Number of alarms today: \(items.count)
         Today's alarms:
         \(lines)
 
@@ -120,34 +117,17 @@ struct DailyBriefingIntent: AppIntent {
     }
 
     /// Plain fallback when Apple Intelligence isn't available.
-    private static func fallbackSummary(for reminders: [Reminder]) -> String {
+    @MainActor
+    private static func fallbackSummary(for items: [TodayItem]) -> String {
         let timeFormatter = DateFormatter()
         timeFormatter.timeStyle = .short
         timeFormatter.dateStyle = .none
         timeFormatter.locale = LocalizationManager.shared.currentLocale
 
-        let parts = reminders.prefix(5).map { reminder -> String in
-            let next = RecurrenceEngine.nextOccurrences(
-                rule: reminder.recurrence,
-                baseDate: reminder.date,
-                count: 1
-            ).first ?? reminder.date
-            return "\(timeFormatter.string(from: next)) \(reminder.title)"
+        let parts = items.prefix(5).map { item in
+            "\(timeFormatter.string(from: item.time)) \(item.title)"
         }
-
-        return "Tienes \(reminders.count) alarmas hoy: \(parts.joined(separator: ", "))."
-    }
-
-    // MARK: - Container
-
-    private static func makeSharedContainer() throws -> ModelContainer {
-        let schema = CalarmSchema.schema
-        let cloudConfig = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
-        do {
-            return try ModelContainer(for: schema, configurations: cloudConfig)
-        } catch {
-            let localConfig = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
-            return try ModelContainer(for: schema, configurations: localConfig)
-        }
+        let list = parts.joined(separator: ", ")
+        return appLocalized("Hoy tienes: \(list).")
     }
 }

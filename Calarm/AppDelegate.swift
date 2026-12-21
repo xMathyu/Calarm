@@ -141,6 +141,21 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     ) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
     }
+
+    /// Un toque en una notificación de Calarmi: abre lo que anuncia (la alarma
+    /// que cambió, el evento de mañana, la pantalla de la idea).
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse
+    ) async {
+        let info = response.notification.request.content.userInfo
+        let route = info["engagementRoute"] as? String
+        let reminderID = (info["reminderID"] as? String).flatMap(UUID.init(uuidString:))
+        let countdownID = (info["countdownID"] as? String).flatMap(UUID.init(uuidString:))
+        await MainActor.run {
+            EngagementNotifications.open(route: route, reminderID: reminderID, countdownID: countdownID)
+        }
+    }
 }
 
 /// Captures CloudKit share acceptance. Does NOT create a window — SwiftUI's

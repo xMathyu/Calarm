@@ -9,7 +9,6 @@
 
 import AppIntents
 import Foundation
-import SwiftData
 
 struct NextAlarmIntent: AppIntent {
     static let title: LocalizedStringResource = "Próxima alarma"
@@ -21,21 +20,10 @@ struct NextAlarmIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        let container = try Self.makeSharedContainer()
-        let reminders = (try? container.mainContext.fetch(FetchDescriptor<Reminder>())) ?? []
-        let now = Date()
-
-        let next = reminders
-            .filter(\.isEnabled)
-            .compactMap { reminder -> (reminder: Reminder, date: Date)? in
-                guard let occurrence = RecurrenceEngine.nextOccurrences(
-                    rule: reminder.recurrence, baseDate: reminder.date, count: 1
-                ).first, occurrence > now else { return nil }
-                return (reminder, occurrence)
-            }
-            .min { $0.date < $1.date }
-
-        guard let next else {
+        // `AlarmEntity` cuenta todos los horarios de cada alarma, no solo el
+        // principal: una alarma con un horario extra más cercano también vale.
+        guard let next = AlarmEntity.all().first(where: { $0.nextDate != nil }),
+              let date = next.nextDate else {
             return .result(dialog: "No tienes alarmas próximas.")
         }
 
@@ -43,19 +31,8 @@ struct NextAlarmIntent: AppIntent {
         formatter.dateStyle = .full
         formatter.timeStyle = .short
         formatter.locale = LocalizationManager.shared.currentLocale
-        let formattedDate = formatter.string(from: next.date)
+        let formattedDate = formatter.string(from: date)
 
-        return .result(dialog: "Tu próxima alarma es '\(next.reminder.title)' el \(formattedDate).")
-    }
-
-    private static func makeSharedContainer() throws -> ModelContainer {
-        let schema = CalarmSchema.schema
-        let cloudConfig = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
-        do {
-            return try ModelContainer(for: schema, configurations: cloudConfig)
-        } catch {
-            let localConfig = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
-            return try ModelContainer(for: schema, configurations: localConfig)
-        }
+        return .result(dialog: "Tu próxima alarma es '\(next.title)' el \(formattedDate).")
     }
 }

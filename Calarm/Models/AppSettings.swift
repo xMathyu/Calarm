@@ -94,6 +94,7 @@ final class AppSettings {
         static let selectedCalendarIDs = "settings.selectedCalendarIDs"
         static let onlyAttendingEvents = "settings.onlyAttendingEvents"
         static let calendarMirrorEnabled = "settings.calendarMirrorEnabled"
+        static let engagementNotificationsEnabled = "settings.engagementNotificationsEnabled"
         static let countdown = "settings.countdown"
         static let appearance = "settings.appearance"
         static let language = "settings.language"
@@ -187,6 +188,13 @@ final class AppSettings {
         didSet { defaults.set(calendarMirrorEnabled, forKey: Key.calendarMirrorEnabled) }
     }
 
+    /// Avisos de eventos próximos e ideas para usar la app, que solo llegan si
+    /// la persona lleva días sin abrirla (ver `EngagementNotifications`).
+    /// Encendido por defecto.
+    var engagementNotificationsEnabled: Bool {
+        didSet { defaults.set(engagementNotificationsEnabled, forKey: Key.engagementNotificationsEnabled) }
+    }
+
     var appearance: AppearanceMode {
         didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) }
     }
@@ -235,6 +243,7 @@ final class AppSettings {
         self.selectedCalendarIDs = (defaults.array(forKey: Key.selectedCalendarIDs) as? [String]).map(Set.init)
         self.onlyAttendingEvents = defaults.object(forKey: Key.onlyAttendingEvents) as? Bool ?? false
         self.calendarMirrorEnabled = defaults.object(forKey: Key.calendarMirrorEnabled) as? Bool ?? false
+        self.engagementNotificationsEnabled = defaults.object(forKey: Key.engagementNotificationsEnabled) as? Bool ?? true
         let storedAppearance = defaults.object(forKey: Key.appearance) as? Int
         self.appearance = storedAppearance.flatMap(AppearanceMode.init(rawValue:)) ?? .system
         self.accentColorHex = defaults.string(forKey: Key.accentColorHex)

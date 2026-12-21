@@ -37,7 +37,8 @@ struct CalarmApp: App {
         let reminderScheduler = ReminderScheduler(scheduler: alarmScheduler, settings: settings)
         let calendarSource = EventKitCalendarSource()
         let meetingPreferences = MeetingPreferencesStore(settings: settings)
-        let modelContainer = Self.makeModelContainer()
+        // El mismo que usan los intents de Siri (ver `CalarmModelContainer`).
+        let modelContainer = CalarmModelContainer.shared
 
         self._settings = State(initialValue: settings)
         self._reminderScheduler = State(initialValue: reminderScheduler)
@@ -307,8 +308,14 @@ struct CalarmApp: App {
                 // que llegó de iCloud mientras la app estaba abierta).
                 if newPhase == .background {
                     WidgetSnapshotWriter.update(container: modelContainer)
+                    // Las alarmas en Spotlight y las frases de Siri con su nombre.
+                    AlarmEntityIndex.refresh()
                     // Away from the screen, pushes take over.
                     sharedRemindersService.stopFirestoreListener()
+                    // Los avisos para cuando no se abra en unos días, contados
+                    // desde ahora y con los eventos recién leídos.
+                    EngagementNotifications.markActive()
+                    Task { await rescheduleEngagementNotifications() }
                 }
                 // Una suscripción que caducó o se reembolsó mientras la app
                 // estaba cerrada deja de contar aquí.
@@ -334,6 +341,13 @@ struct CalarmApp: App {
                             await delegationService.reconcileUp()
                             await syncAllReminders()
                         }
+                    }
+                    // Abrió la app: lo programado para «si no vuelve» se corre.
+                    let isReturning = EngagementNotifications.lastActive != nil
+                    EngagementNotifications.markActive()
+                    Task {
+                        if isReturning { await requestEngagementNotificationsIfNeeded() }
+                        await rescheduleEngagementNotifications()
                     }
                 }
             }
@@ -593,6 +607,27 @@ struct CalarmApp: App {
         await ShareChangeNotifier.requestAuthorizationIfNeeded()
     }
 
+    /// El permiso para los avisos de «Eventos próximos y consejos»: se pide la
+    /// segunda vez que se abre la app (nunca encima de la bienvenida ni de los
+    /// permisos del primer arranque), y solo a quien ya la está usando.
+    @MainActor
+    private func requestEngagementNotificationsIfNeeded() async {
+        guard settings.onboardingCompleted, settings.engagementNotificationsEnabled else { return }
+        let alarmCount = (try? modelContainer.mainContext.fetchCount(FetchDescriptor<Reminder>())) ?? 0
+        guard alarmCount > 0 || settings.teamsDetectionEnabled else { return }
+        await EngagementNotifications.requestAuthorizationIfNeeded()
+    }
+
+    @MainActor
+    private func rescheduleEngagementNotifications() async {
+        await EngagementNotifications.reschedule(
+            settings: settings,
+            container: modelContainer,
+            meetings: settings.teamsDetectionEnabled ? teamsCoordinator?.meetings : nil,
+            preferences: meetingPreferences
+        )
+    }
+
     /// El interruptor del calendario viene encendido, así que el aviso que salía
     /// al encenderlo no lo veía nadie: la lectura fallaba en silencio y la pestaña
     /// Calendario se quedaba vacía. Se pide al terminar la bienvenida (que no pide
@@ -614,26 +649,6 @@ struct CalarmApp: App {
         } else {
             teamsCoordinator?.stop()
             teamsCoordinator = nil
-        }
-    }
-
-    /// Builds the SwiftData container. Tries iCloud-synced (private database) first;
-    /// falls back to local-only if CloudKit isn't configured for the build.
-    private static func makeModelContainer() -> ModelContainer {
-        let schema = CalarmSchema.schema
-        let configuration = ModelConfiguration(
-            schema: schema,
-            cloudKitDatabase: .automatic
-        )
-        do {
-            return try ModelContainer(for: schema, configurations: configuration)
-        } catch {
-            let localOnly = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
-            do {
-                return try ModelContainer(for: schema, configurations: localOnly)
-            } catch {
-                fatalError("ModelContainer failed to initialize: \(error)")
-            }
         }
     }
 

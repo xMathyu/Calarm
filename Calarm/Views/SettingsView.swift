@@ -42,7 +42,7 @@ struct SettingsView: View {
                             .symbolEffect(.bounce, options: .nonRepeating, value: settings.alarmsEnabled)
                     }
                 } footer: {
-                    Text("Interruptor general. Cuando esté apagado, no sonará ninguna alarma.")
+                    Text("Si lo apagas, no suena ninguna alarma.")
                 }
 
                 plusSection
@@ -51,8 +51,6 @@ struct SettingsView: View {
                     appearancePicker(selection: $settings.appearance)
                 } header: {
                     sectionHeader("Apariencia", systemImage: "paintpalette.fill")
-                } footer: {
-                    Text("Elige el tema. \"Automático\" sigue la configuración del sistema.")
                 }
 
                 accentColorSection
@@ -66,7 +64,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("Categorías", systemImage: "square.grid.2x2.fill")
                 } footer: {
-                    Text("Crea categorías propias con su color y emoji o ícono.")
+                    Text("Crea las tuyas, con color y emoji.")
                 }
 
                 Section {
@@ -83,7 +81,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("Delegación", systemImage: "person.badge.key.fill")
                 } footer: {
-                    Text("Deja que personas de confianza administren tus alarmas, o administra las de alguien que te invitó.")
+                    Text("Quién puede administrar tus alarmas, y de quién las administras tú.")
                 }
 
                 Section {
@@ -91,7 +89,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("Idioma", systemImage: "character.bubble.fill")
                 } footer: {
-                    Text("El idioma de la app. \"Automático\" sigue el idioma de tu iPhone.")
+                    Text("«Automático» usa el idioma del iPhone.")
                 }
 
                 Section {
@@ -110,7 +108,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("Sonido", systemImage: "speaker.wave.3.fill")
                 } footer: {
-                    Text("El tono con el que suenan las alarmas nuevas y las que no tienen uno propio. Cada alarma puede elegir el suyo desde su editor.")
+                    Text("Para las alarmas sin tono propio. Cada alarma puede elegir el suyo.")
                 }
 
                 Section {
@@ -132,7 +130,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("Avisos", systemImage: "bell.badge.fill")
                 } footer: {
-                    Text("Con cuánta anticipación suena una alarma nueva y cada evento del calendario que no tenga sus propios avisos. Las alarmas que ya existen no cambian.")
+                    Text("Cuánto antes suenan las alarmas nuevas y los eventos del calendario. Las que ya tienes no cambian.")
                 }
 
                 Section {
@@ -151,7 +149,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("Cuenta regresiva", systemImage: "timer")
                 } footer: {
-                    Text("Muestra la cuenta atrás en la Isla Dinámica y en la pantalla bloqueada durante los minutos previos a cada alarma. La alarma sigue sonando a su hora.")
+                    Text("Muestra cuánto falta en la Isla Dinámica y la pantalla bloqueada.")
                 }
 
                 Section {
@@ -166,7 +164,7 @@ struct SettingsView: View {
                 } header: {
                     sectionHeader("Posponer", systemImage: "moon.zzz.fill")
                 } footer: {
-                    Text("Tiempo entre repeticiones cuando pospones una alarma.")
+                    Text("Cuánto espera para volver a sonar.")
                 }
 
                 Section {
@@ -210,9 +208,28 @@ struct SettingsView: View {
                     sectionHeader("Calendario de Apple", systemImage: "calendar")
                 } footer: {
                     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                    Text("Cuando esté activo, Calarmi leerá los eventos de tu app Calendario y le programará una alarma a cada uno con el aviso por defecto. Cada evento puede cambiar el suyo desde su pantalla. Si el evento tiene un enlace de Microsoft Teams, Zoom o Google Meet, aparecerá un botón para unirte.\n\n\"Solo eventos a los que asisto\" deja sin alarma los que rechazaste y los que son de otra persona, como los de un calendario compartido. Los eventos a los que les pusiste avisos a mano no cambian.")
-                    Text("«Guardar mis alarmas en el Calendario» crea un calendario llamado Calarmi en tu app Calendario, con una entrada por cada alarma activa que se actualiza cuando la cambias o la borras. Calarmi no lee ese calendario, así que nada suena dos veces. Al apagarlo, ese calendario se elimina.")
+                        Text("Cada evento tendrá su alarma y, si es una reunión de Teams, Zoom o Meet, un botón para unirte.")
+                        Text("«Solo eventos a los que asisto» omite los que rechazaste y los de otras personas.")
+                        Text("«Guardar mis alarmas en el Calendario» las copia a un calendario Calarmi, que se borra al apagarlo.")
                     }
+                }
+
+                Section {
+                    Toggle(isOn: $settings.engagementNotificationsEnabled) {
+                        Label("Eventos próximos y consejos", systemImage: "bell.badge.fill")
+                    }
+                    .onChange(of: settings.engagementNotificationsEnabled) { _, enabled in
+                        Haptics.selection()
+                        if enabled {
+                            Task { await EngagementNotifications.requestAuthorizationIfNeeded() }
+                        } else {
+                            EngagementNotifications.cancelAll()
+                        }
+                    }
+                } header: {
+                    sectionHeader("Notificaciones", systemImage: "app.badge.fill")
+                } footer: {
+                    Text("Solo si llevas unos días sin abrir Calarmi.")
                 }
 
                 Section {
@@ -254,8 +271,6 @@ struct SettingsView: View {
                     }
                 } header: {
                     sectionHeader("Acerca de", systemImage: "sparkles")
-                } footer: {
-                    Text("Calarmi es una app de alarmas para eventos personales: cumpleaños, aniversarios, recordatorios y más.")
                 }
             }
             .formStyle(.grouped)
@@ -316,7 +331,7 @@ struct SettingsView: View {
         } header: {
             sectionHeader("Cuenta", systemImage: "person.crop.circle.fill")
         } footer: {
-            Text("Así te ven las personas con las que compartes alarmas y cuentas regresivas.")
+            Text("Así te ven quienes comparten alarmas contigo.")
         }
     }
 
@@ -453,7 +468,7 @@ struct SettingsView: View {
         } header: {
             sectionHeader("Color de la app", systemImage: "paintbrush.fill")
         } footer: {
-            Text("Tinta botones, acentos y resaltados. Las categorías mantienen sus propios colores.")
+            Text("Las categorías conservan su propio color.")
         }
     }
 

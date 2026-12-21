@@ -32,7 +32,7 @@ struct CreateAlarmFromTextIntent: AppIntent {
     }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ReturnsValue<AlarmEntity> & ProvidesDialog {
         let trimmed = instruction.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             throw $instruction.needsValueError("¿Qué quieres recordar?")
@@ -61,8 +61,7 @@ struct CreateAlarmFromTextIntent: AppIntent {
         let leadTimes = Self.leadTimes(fromMinutes: parsed.leadTimesMinutes)
 
         // Persist + schedule, matching CreateAlarmIntent's flow.
-        let container = try Self.makeSharedContainer()
-        let context = container.mainContext
+        let context = CalarmModelContainer.shared.mainContext
         let reminder = Reminder(
             title: parsed.title,
             date: resolvedDate,
@@ -79,6 +78,8 @@ struct CreateAlarmFromTextIntent: AppIntent {
         let scheduler = ReminderScheduler(scheduler: alarmScheduler, settings: settings)
         _ = try? await alarmScheduler.requestAuthorization()
         await scheduler.syncAlarms(for: reminder)
+        NotificationCenter.default.post(name: .calarmLocalRemindersChanged, object: reminder.id)
+        AlarmIntentActions.didChangeAlarms()
 
         let formatter = DateFormatter()
         formatter.dateStyle = .short
@@ -87,6 +88,7 @@ struct CreateAlarmFromTextIntent: AppIntent {
         let formattedDate = formatter.string(from: resolvedDate)
 
         return .result(
+            value: AlarmEntity(reminder: reminder),
             dialog: "Listo, '\(parsed.title)' programada para \(formattedDate)"
         )
     }
@@ -128,16 +130,4 @@ struct CreateAlarmFromTextIntent: AppIntent {
         return unique.isEmpty ? [.atStart] : unique
     }
 
-    // MARK: - Shared container
-
-    private static func makeSharedContainer() throws -> ModelContainer {
-        let schema = CalarmSchema.schema
-        let cloudConfig = ModelConfiguration(schema: schema, cloudKitDatabase: .automatic)
-        do {
-            return try ModelContainer(for: schema, configurations: cloudConfig)
-        } catch {
-            let localConfig = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
-            return try ModelContainer(for: schema, configurations: localConfig)
-        }
-    }
 }

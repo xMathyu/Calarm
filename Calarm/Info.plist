@@ -8,9 +8,15 @@
 	<array>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>Calarm</string>
+			<string>Calar mi</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>ka larm</string>
+			<string>ka lar mi</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Calarme</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>ka lar me</string>
 		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>

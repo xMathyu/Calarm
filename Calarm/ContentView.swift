@@ -100,6 +100,14 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .calarmOpenCountdown)) { _ in
             selection = .countdowns
         }
+        // Un toque en una notificación de Calarmi (ver `EngagementNotifications`):
+        // al llegar o, si la app arrancó con ella, al aparecer las pestañas.
+        .onReceive(NotificationCenter.default.publisher(for: .calarmOpenTab)) { _ in
+            if let tab = TabRequest.consume() { selection = tab }
+        }
+        .task {
+            if let tab = TabRequest.consume() { selection = tab }
+        }
         // An invitation being accepted: «agregando…» while CloudKit works, then
         // the alarm's name once it's on the list. Before this, the person tapped
         // the link and watched the list for several seconds with no sign of life.

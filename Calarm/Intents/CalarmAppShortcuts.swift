@@ -15,7 +15,8 @@ struct CalarmAppShortcuts: AppShortcutsProvider {
     /// will run). The shortcuts appear in:
     ///   • Spotlight (swipe down → type "alarma")
     ///   • Shortcuts app (browse by app)
-    ///   • Siri (when the user includes "Calarm" in the phrase)
+    ///   • Siri (when the user includes "Calarmi" in the phrase; Info.plist ›
+    ///     INAlternativeAppNames lists how dictation tends to hear it)
     ///   • Action Button on iPhone 15 Pro and newer (configurable)
     ///   • Apple Intelligence suggestions (proactive)
     static var appShortcuts: [AppShortcut] {
@@ -79,6 +80,43 @@ struct CalarmAppShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Próxima alarma",
             systemImageName: "clock.fill"
+        )
+        // Con el nombre de una alarma: el sistema arma una frase por cada una de
+        // las que da `AlarmEntityQuery.suggestedEntities()` («desactiva Gimnasio
+        // en Calarmi»). Se mantienen al día con `AlarmEntityIndex.refresh()`.
+        // "Desactiva" y no "apaga": "apaga la alarma" es lo que se le dice a
+        // Siri para callar la que está sonando.
+        AppShortcut(
+            intent: DisableAlarmIntent(),
+            phrases: [
+                "Desactiva \(\.$alarm) en \(.applicationName)",
+                "\(.applicationName) desactiva \(\.$alarm)",
+                "Desactiva una alarma en \(.applicationName)",
+                "\(.applicationName) desactiva una alarma",
+            ],
+            shortTitle: "Desactivar alarma",
+            systemImageName: "alarm"
+        )
+        AppShortcut(
+            intent: EnableAlarmIntent(),
+            phrases: [
+                "Activa \(\.$alarm) en \(.applicationName)",
+                "\(.applicationName) activa \(\.$alarm)",
+                "Activa una alarma en \(.applicationName)",
+                "\(.applicationName) activa una alarma",
+            ],
+            shortTitle: "Activar alarma",
+            systemImageName: "alarm.fill"
+        )
+        AppShortcut(
+            intent: OpenAlarmIntent(),
+            phrases: [
+                "Abre \(\.$target) en \(.applicationName)",
+                "\(.applicationName) abre \(\.$target)",
+                "Muestra \(\.$target) en \(.applicationName)",
+            ],
+            shortTitle: "Abrir alarma",
+            systemImageName: "bell.fill"
         )
     }
 
