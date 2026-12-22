@@ -511,6 +511,43 @@ Alemán:
 • Behoben: Auf einem iPhone, dessen Sprache Calarm nicht spricht, erschien die App halb auf Spanisch, mit englischen Datumsangaben. Jetzt erscheint sie vollständig auf Englisch
 ```
 
+## Versión 1.1.3 (2026-12-21): Siri, avisos y Ajustes más cortos
+
+Primero a TestFlight. La 1.1.2 ya salió en el App Store (2026-12-16), así que Xcode Cloud no
+podía subir otra build con ese número. Los avisos son notificaciones locales: no cambia App
+Privacy, no se recoge ningún dato nuevo. En alemán la app se ve en inglés: por eso el menú va
+en inglés en esas notas.
+
+### What's New (1.1.3)
+
+Español:
+```
+• Siri ahora entiende «Calarmi». Pídele que active, desactive o abra una alarma por su nombre.
+• Si llevas un día sin abrir Calarmi, te avisa la víspera de un evento con alarma, un cumpleaños o una cuenta regresiva. Como mucho un aviso al día; se apagan en Ajustes › Notificaciones.
+• Ajustes más cortos y fáciles de leer.
+```
+
+Inglés:
+```
+• Siri now understands "Calarmi". Ask it to turn an alarm on or off, or open it, by name.
+• If you haven't opened Calarmi in a day, it lets you know the evening before an event with an alarm, a birthday or a countdown. At most one a day; turn them off in Settings › Notifications.
+• Shorter, easier-to-read Settings.
+```
+
+Alemán:
+```
+• Siri versteht jetzt „Calarmi". Bitte Siri, einen Wecker per Name ein- oder auszuschalten oder zu öffnen.
+• Wenn du Calarmi einen Tag lang nicht geöffnet hast, erinnert es dich am Vorabend an einen Termin mit Wecker, einen Geburtstag oder einen Countdown. Höchstens einmal am Tag; ausschalten unter Settings › Notifications.
+• Kürzere, leichter lesbare Einstellungen.
+```
+
+Portugués:
+```
+• A Siri agora entende "Calarmi". Peça para ela ativar, desativar ou abrir um alarme pelo nome.
+• Se você passar um dia sem abrir o Calarmi, ele avisa na véspera de um evento com alarme, um aniversário ou uma contagem regressiva. No máximo um aviso por dia; desative em Ajustes › Notificações.
+• Ajustes mais curtos e fáceis de ler.
+```
+
 ## Versión 1.1.2 (2026-12-14): flexiones y sentadillas
 
 Primero a TestFlight. Las flexiones usan la cámara frontal con el modelo de postura de Vision,
