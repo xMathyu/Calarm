@@ -87,6 +87,10 @@ final class ParseAlarmService {
         let nowLocal = localFormatter.string(from: now)
         let offsetHours = Double(tz.secondsFromGMT(for: now)) / 3600.0
         let offsetSign = offsetHours >= 0 ? "+" : ""
+        // Hand the model the next two weeks already resolved. The on-device
+        // model is weak at calendar math and otherwise returns the wrong day —
+        // notably tomorrow for "hoy". The chat avoids this the same way.
+        let upcomingDays = AssistantService.upcomingDaysText(from: now, timeZone: tz)
 
         let instructions = Instructions("""
         You are an alarm parser for the Calarmi iOS app. Given a user's natural-language \
@@ -94,13 +98,19 @@ final class ParseAlarmService {
 
         Current LOCAL date/time: \(nowLocal)
         User timezone: \(tz.identifier) (UTC\(offsetSign)\(String(format: "%g", offsetHours)))
+        The next days — look dates up HERE, never compute them yourself. A day
+        number with no month ("el 20", "el sábado 14") is the next date in this
+        list with that number:
+        \(upcomingDays)
 
         Rules:
         - title: short, in the user's language. Do NOT include date or time.
         - dateISO: ALWAYS in the user's LOCAL timezone using the naive format \
           "YYYY-MM-DDTHH:MM:SS" (no Z, no timezone offset). When the user says \
           "a las 2pm" → 14:00:00, NOT 19:00:00. Must be in the future.
-        - If only a time is given, assume today if it hasn't passed, otherwise tomorrow.
+        - "hoy" / "today" ALWAYS keeps today's date from the list above. If only \
+          a time is given, use TODAY when that clock time has not passed yet, and \
+          only then TOMORROW. Never jump a day ahead when the user said today.
         - category: pick closest from [birthday, anniversary, event, reminder, other].
         - recurrence: pick from [once, daily, weekly, monthly, yearly]. Default once. \
           Read the FREQUENCY the user states, never a word inside the alarm's name — \

@@ -49,15 +49,18 @@ struct CreateAlarmFromTextIntent: AppIntent {
             ?? Date().addingTimeInterval(60 * 60)
 
         let category = ReminderCategory.from(slug: parsed.category) ?? .reminder
-        let weekdays = AlarmSuggestionsService.weekdays(fromNames: parsed.weekdays)
-        let recurrence = AlarmSuggestionsService.recurrence(fromSlug: parsed.recurrence, weekdays: weekdays)
-        // A time that already went by today means tomorrow ("a las 9" at 23:00),
-        // and "todos los lunes" must start on a Monday even if the model
-        // anchored the date on today.
-        let resolvedDate = AlarmSuggestionsService.snap(
-            AlarmSuggestionsService.rollIntoFuture(parsedDate, recurrence: recurrence),
-            toFirstOf: weekdays
+        // Naming a day makes the parser fill `weekdays`, which the mapper turns
+        // into a weekly rule — but "este lunes 15" / "el 20 a las 8" is a
+        // one-off. The chat guards this the same way (CreateReminderTool); the
+        // IA shortcut did not, so a single day came out repeating every week.
+        let recurrence = Self.resolveRecurrence(
+            slug: parsed.recurrence,
+            weekdayNames: parsed.weekdays,
+            instruction: trimmed
         )
+        // A time that already went by today means tomorrow ("a las 9" at 23:00);
+        // a weekly rule also snaps onto its first named weekday.
+        let resolvedDate = Self.resolveDate(parsedDate, for: recurrence)
         let leadTimes = Self.leadTimes(fromMinutes: parsed.leadTimesMinutes)
 
         // Persist + schedule, matching CreateAlarmIntent's flow.
@@ -93,11 +96,47 @@ struct CreateAlarmFromTextIntent: AppIntent {
         )
     }
 
+    // MARK: - Recurrence & date resolution (shared logic, unit-tested)
+
+    /// The recurrence for the parsed draft. Naming a weekday makes the parser
+    /// fill `weekdays`, and the mapper forces weekly — but a single upcoming day
+    /// ("este lunes 15", "el 20 a las 8") is a one-off. Mirrors the chat's
+    /// `CreateReminderTool` guard so the IA shortcut no longer repeats it weekly.
+    @MainActor
+    static func resolveRecurrence(slug: String, weekdayNames: [String], instruction: String) -> RecurrenceRule {
+        let weekdays = AlarmSuggestionsService.weekdays(fromNames: weekdayNames)
+        var rule = AlarmSuggestionsService.recurrence(fromSlug: slug, weekdays: weekdays)
+        if case .weekly = rule, AssistantService.meansSingleDay(instruction) {
+            rule = .once
+        }
+        return rule
+    }
+
+    /// Rolls the parsed date onto its next occurrence, then snaps onto a named
+    /// weekday ONLY when the rule is weekly — a one-off keeps the day it was
+    /// given instead of being pushed forward to a weekday.
+    @MainActor
+    static func resolveDate(
+        _ date: Date,
+        for rule: RecurrenceRule,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> Date {
+        let rolled = AlarmSuggestionsService.rollIntoFuture(date, recurrence: rule, now: now, calendar: calendar)
+        if case .weekly(_, let weekdays) = rule {
+            return AlarmSuggestionsService.snap(rolled, toFirstOf: weekdays, calendar: calendar)
+        }
+        return rolled
+    }
+
     // MARK: - Mappers
 
     /// Parses ISO 8601 dates from the AI, interpreting timezone-less strings
     /// as the user's local time (Apple's on-device model often omits offset).
-    private static func parseAIDate(_ raw: String) -> Date? {
+    /// A bare calendar day ("2026-03-15") with no time defaults to 09:00 local
+    /// — never midnight, which would wake the user — instead of falling back to
+    /// "now + 1 h".
+    static func parseAIDate(_ raw: String, timeZone: TimeZone = .current) -> Date? {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         let strict = ISO8601DateFormatter()
         strict.formatOptions = [.withInternetDateTime]
@@ -105,10 +144,17 @@ struct CreateAlarmFromTextIntent: AppIntent {
 
         let local = DateFormatter()
         local.locale = Locale(identifier: "en_US_POSIX")
-        local.timeZone = TimeZone.current
+        local.timeZone = timeZone
         for fmt in ["yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm"] {
             local.dateFormat = fmt
             if let date = local.date(from: trimmed) { return date }
+        }
+        // Date with no time → that day at 09:00 local.
+        local.dateFormat = "yyyy-MM-dd"
+        if let day = local.date(from: trimmed) {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = timeZone
+            return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
         }
         return nil
     }

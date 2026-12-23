@@ -564,7 +564,11 @@ final class AssistantService {
     nonisolated static func needsRepair(reply: String, calledTools: [String], previousTurnChangedAlarms: Bool) -> Bool {
         guard !didChangeAlarms(calledTools) else { return false }
         if containsJSON(reply) { return true }
-        return calledTools.isEmpty && !previousTurnChangedAlarms && claimsChange(reply)
+        // A read-only lookup (list/search) must not shield a false "ya la creé":
+        // only an actual create/update/delete means a change happened, and that
+        // is already handled by the guard above. Before, a turn that searched
+        // first and then lied about creating slipped through unrepaired.
+        return !previousTurnChangedAlarms && claimsChange(reply)
     }
 
     nonisolated static func containsJSON(_ text: String) -> Bool {
@@ -582,10 +586,16 @@ final class AssistantService {
             #"\b(ha|han) sido (cread|programad|configurad|agendad|guardad|añadid|agregad|actualizad|cambiad|movid|borrad|eliminad|establecid|fijad)[oa]s?\b"#,
             #"\bse (creó|crearon|programó|programaron|guardó|guardaron|actualizó|cambió|movió|borró|borraron|eliminó|eliminaron)\b"#,
             #"\b(alarma|recordatorio)s? (cread|borrad|eliminad)[oa]s?\b"#,
+            // The model's other "it's done" forms: "quedó lista", "ya quedó
+            // programada", "ya la dejé puesta". Completion-only — a listing
+            // answer says "tienes/está programada", which these deliberately skip.
+            #"\b(qued[oó]|quedaron|qued[eé])\b[^.\n]{0,24}\b(list[oa]s?|puest[oa]s?|cread[oa]s?|programad[oa]s?|guardad[oa]s?|agendad[oa]s?|configurad[oa]s?|activad[oa]s?|fijad[oa]s?|establecid[oa]s?)\b"#,
+            #"\bya\s+(la|lo|las|los)?\s*(dej[eé]|puse|program[eé]|cre[eé]|guard[eé]|agend[eé]|configur[eé])\b"#,
             #"\bi('ve| have) (just )?(created|set|scheduled|added|saved|updated|changed|moved|deleted|removed)\b"#,
             #"\bi (just )?(created|scheduled|added|saved|updated|changed|moved|deleted|removed)\b"#,
             #"\b(has|have) been (created|set|scheduled|added|saved|updated|changed|moved|deleted|removed)\b"#,
             #"\b(alarm|reminder)s? (created|deleted)\b"#,
+            #"\b(all set|you'?re all set|it'?s all set|is set up|has been set up)\b"#,
         ]
         return patterns.contains { text.range(of: $0, options: [.regularExpression, .caseInsensitive]) != nil }
     }
