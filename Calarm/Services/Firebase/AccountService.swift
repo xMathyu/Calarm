@@ -301,7 +301,9 @@ final class AccountService {
         }
     }
 
-    /// «¿Olvidaste tu contraseña?». Firebase no dice si el correo tiene cuenta.
+    /// «¿Olvidaste tu contraseña?». El correo sale con el diseño de Calarmi, en el
+    /// idioma de la app; si la función no contesta, sale el de Firebase. Ninguno de
+    /// los dos dice si el correo tiene cuenta.
     func sendPasswordReset(email: String) async -> Bool {
         errorMessage = nil
         guard isAvailable else {
@@ -311,8 +313,17 @@ final class AccountService {
         isBusy = true
         defer { isBusy = false }
         do {
-            Auth.auth().languageCode = InviteLink.pageLanguage()
-            try await Auth.auth().sendPasswordReset(withEmail: Self.clean(email))
+            let address = Self.clean(email)
+            let language = InviteLink.pageLanguage()
+            do {
+                let mail = Functions.functions(region: Self.functionsRegion).httpsCallable(PasswordResetMail.functionName)
+                mail.timeoutInterval = PasswordResetMail.timeout
+                _ = try await mail.call(["email": address, "language": language])
+            } catch let error where PasswordResetMail.fallsBackToFirebase(after: error) {
+                ShareDiagnostics.log("⚠️ cuenta: \(PasswordResetMail.functionName): \((error as NSError).code); va el correo de Firebase")
+                Auth.auth().languageCode = language
+                try await Auth.auth().sendPasswordReset(withEmail: address)
+            }
             return true
         } catch {
             report(error, context: "restablecer contraseña")

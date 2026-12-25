@@ -134,6 +134,20 @@ struct AccountLogicTests {
         #expect(SignInFailure.from(wrapped) == .network)
     }
 
+    @Test func theResetMailFallsBackToFirebase() {
+        // La función no está (5), falló (13), no contestó (14, 4), rechazó el
+        // correo (3) o no hay red: se le pide a Firebase, que manda el suyo o dice
+        // qué pasa.
+        for code in [5, 13, 14, 4, 3] {
+            #expect(PasswordResetMail.fallsBackToFirebase(after: NSError(domain: "com.firebase.functions", code: code)))
+        }
+        #expect(PasswordResetMail.fallsBackToFirebase(after: NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)))
+        // Demasiados pedidos (8): ya salieron varios, no se manda otro.
+        let tooMany = NSError(domain: "com.firebase.functions", code: 8)
+        #expect(!PasswordResetMail.fallsBackToFirebase(after: tooMany))
+        #expect(SignInFailure.from(tooMany) == .tooManyRequests)
+    }
+
     @Test func everyFailureHasAMessage() {
         let all: [SignInFailure] = [
             .wrongCredentials, .emailInUse, .weakPassword, .invalidEmail, .network,

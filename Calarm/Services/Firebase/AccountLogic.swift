@@ -133,6 +133,8 @@ enum SignInFailure: Equatable {
     /// `FunctionsErrorCode.unavailable` y `.deadlineExceeded`.
     static let functionsUnavailable = 14
     static let functionsDeadlineExceeded = 4
+    /// `FunctionsErrorCode.resourceExhausted`: demasiados pedidos.
+    static let functionsResourceExhausted = 8
 
     static func from(_ error: any Error) -> SignInFailure? {
         let nsError = error as NSError
@@ -166,7 +168,11 @@ enum SignInFailure: Equatable {
         case googleSignInDomain:
             return code == googleCanceled ? nil : .unknown
         case functionsDomain:
-            return code == functionsUnavailable || code == functionsDeadlineExceeded ? .network : .unknown
+            switch code {
+            case functionsUnavailable, functionsDeadlineExceeded: return .network
+            case functionsResourceExhausted: return .tooManyRequests
+            default: return .unknown
+            }
         case NSURLErrorDomain:
             return code == NSURLErrorCancelled ? nil : .network
         default:
@@ -201,6 +207,19 @@ enum SignInFailure: Equatable {
 }
 
 // MARK: - Contraseña
+
+/// El correo de «¿Olvidaste tu contraseña?» con el diseño de Calarmi lo manda una
+/// función. Si no puede, lo manda Firebase, sin diseño: nadie se queda sin él.
+enum PasswordResetMail {
+    static let functionName = "sendPasswordReset"
+    /// Menos que los 70 s del SDK: la persona está mirando la pantalla.
+    static let timeout: TimeInterval = 15
+
+    /// Con «demasiados intentos» no se le pide a Firebase: los correos ya salieron.
+    static func fallsBackToFirebase(after error: any Error) -> Bool {
+        SignInFailure.from(error) != .tooManyRequests
+    }
+}
 
 enum PasswordRules {
     /// DESIGN.md: «contraseña de 8 caracteres o más».
