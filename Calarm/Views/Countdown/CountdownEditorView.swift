@@ -357,7 +357,7 @@ struct CountdownEditorView: View {
 
     private func save() {
         guard !trimmedTitle.isEmpty else { return }
-        let before = event.map(CountdownTimeAlarm.Before.init)
+        let before = event.map { CountdownTimeAlarm.Before($0) }
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let target: CountdownEvent
         if let event {
