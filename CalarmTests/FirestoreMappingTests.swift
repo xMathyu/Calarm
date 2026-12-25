@@ -230,6 +230,57 @@ struct FirestoreMappingTests {
         #expect(back.photo == photo)
     }
 
+    @Test func countdownCarriesItsAlarmsForEveryone() throws {
+        let countdown = SharedCountdownPayload(
+            version: 1, id: "E1", title: "Concierto", notes: nil, date: Self.date,
+            includesTime: true, repeatsYearly: false, colorHex: "#FF2D55",
+            iconKindRaw: ReminderIconKind.emoji.rawValue, iconValue: "🎸", photo: nil, updatedAt: Self.date
+        )
+        var withPhoto = Self.payload(title: "Salir de casa", recurrence: .once, leadTimes: [0, 3600])
+        withPhoto.iconKindRaw = ReminderIconKind.photo.rawValue
+        withPhoto.photoThumbnail = Data([0xFF, 0xD8, 0xFF])
+        let alarm = FirestoreMapping.countdownAlarmMap(from: withPhoto, categorySymbol: "calendar")
+        // La foto no cabe en el share de la cuenta: va el símbolo de la categoría.
+        #expect(alarm["iconKindRaw"] as? Int == ReminderIconKind.symbol.rawValue)
+        #expect(alarm["symbolName"] as? String == "calendar")
+
+        let map = FirestoreMapping.countdownMap(from: countdown, alarms: [alarm])
+        let back = try #require(FirestoreMapping.countdownAlarmMaps(in: map))
+        #expect(back.map(\.id.uuidString) == [withPhoto.id])
+        let payload = try #require(FirestoreMapping.payload(fromAlarm: back[0].map, id: withPhoto.id, updatedAt: Self.date))
+        #expect(payload.title == "Salir de casa")
+        #expect(payload.date == Self.date)
+        #expect(payload.leadTimeSeconds == [0, 3600])
+        #expect(Self.rule(payload.recurrenceData) == .once)
+        // La cuenta se sigue leyendo igual.
+        #expect(FirestoreMapping.countdownPayload(from: map, id: "E1", photo: nil, updatedAt: nil)?.title == "Concierto")
+    }
+
+    @Test func missingAlarmListIsNotAnEmptyOne() {
+        let countdown = SharedCountdownPayload(
+            version: 1, id: "E1", title: "Viaje", notes: nil, date: Self.date,
+            includesTime: false, repeatsYearly: false, colorHex: "#FF2D55",
+            iconKindRaw: ReminderIconKind.emoji.rawValue, iconValue: "✈️", photo: nil, updatedAt: Self.date
+        )
+        var map = FirestoreMapping.countdownMap(from: countdown)
+        #expect(FirestoreMapping.countdownAlarmMaps(in: map)?.isEmpty == true)
+        // Lo escribió una versión anterior a las alarmas para todos.
+        map["alarms"] = nil
+        #expect(FirestoreMapping.countdownAlarmMaps(in: map) == nil)
+        #expect(FirestoreMapping.countdownAlarmMaps(in: nil) == nil)
+        // Lo ilegible se salta (Android escribe los ids en minúsculas: valen).
+        map["alarms"] = [["title": "sin id"], ["id": "x"], ["id": "6f1e4d8a-1111-2222-3333-444455556666"]] as [Any]
+        #expect(FirestoreMapping.countdownAlarmMaps(in: map)?.map(\.id.uuidString) == ["6F1E4D8A-1111-2222-3333-444455556666"])
+    }
+
+    @Test func previewSaysHowManyAlarmsCome() {
+        let invite = InvitePreview(tintHex: nil, emoji: "🎸", symbol: nil)
+        let with = FirestoreMapping.previewMap(title: "Concierto", date: Self.date, hasTime: true, alarmCount: 2, preview: invite)
+        #expect(with["alarmCount"] as? Int == 2)
+        let without = FirestoreMapping.previewMap(title: "Concierto", date: Self.date, hasTime: true, preview: invite)
+        #expect(without["alarmCount"] == nil)
+    }
+
     @Test func previewFollowsRules() {
         var invite = InvitePreview(tintHex: "#123456", emoji: "🎂", symbol: nil)
         invite.language = "fr"

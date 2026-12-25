@@ -30,6 +30,11 @@ struct CountdownEditorView: View {
     @State private var notes: String
     @State private var date: Date
     @State private var includesTime: Bool
+    /// «Alarma a esa hora»: suena a la hora del evento, también a los invitados.
+    @State private var ringsAtTime: Bool
+    /// Cómo estaba al abrir el editor (se lee al aparecer).
+    @State private var rangAtTime = false
+    @State private var hasReadTimeAlarm = false
     @State private var repeatsYearly: Bool
     @State private var colorHex: String
     @State private var iconKind: ReminderIconKind
@@ -56,6 +61,9 @@ struct CountdownEditorView: View {
         _notes = State(initialValue: event?.notes ?? "")
         _date = State(initialValue: event?.date ?? Self.defaultDate())
         _includesTime = State(initialValue: event?.includesTime ?? false)
+        // Al ponerle hora, la alarma viene encendida. En una que ya tenía hora se
+        // enseña lo que hay (`onAppear`).
+        _ringsAtTime = State(initialValue: event?.includesTime != true)
         _repeatsYearly = State(initialValue: event?.repeatsYearly ?? false)
         _colorHex = State(initialValue: event?.colorHex ?? CountdownEvent.defaultColorHex)
         _iconKind = State(initialValue: event?.iconKind ?? .emoji)
@@ -143,15 +151,31 @@ struct CountdownEditorView: View {
                         DatePicker(selection: $date, displayedComponents: [.hourAndMinute]) {
                             Text("A las")
                         }
+                        // La que viene de una alarma ya la tiene: es esa misma.
+                        if seedReminderID == nil {
+                            Toggle(isOn: $ringsAtTime) {
+                                Label("Alarma a esa hora", systemImage: "alarm.fill")
+                            }
+                            .disabled(!canRingAtTime)
+                        }
                     }
                     Toggle(isOn: $repeatsYearly) {
                         Label("Repetir cada año", systemImage: "repeat")
                     }
                 } footer: {
-                    if repeatsYearly {
-                        Text("Para cumpleaños y aniversarios: al llegar el día, la cuenta empieza de nuevo para el año siguiente.")
-                    } else if includesTime {
-                        Text("Con hora, la pantalla del evento cuenta también horas, minutos y segundos.")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if includesTime, seedReminderID == nil {
+                            if !canRingAtTime {
+                                Text("Esa hora ya pasó, así que no habrá alarma.")
+                            } else if ringsAtTime {
+                                Text("La alarma sonará a la hora del evento. Si invitas a alguien, también le sonará.")
+                            }
+                        }
+                        if repeatsYearly {
+                            Text("Para cumpleaños y aniversarios: al llegar el día, la cuenta empieza de nuevo para el año siguiente.")
+                        } else if includesTime {
+                            Text("Con hora, la pantalla del evento cuenta también horas, minutos y segundos.")
+                        }
                     }
                 }
 
@@ -213,6 +237,7 @@ struct CountdownEditorView: View {
                 // La foto que trae una cuenta nueva llega sin reducir (no-op si
                 // ya lo está o no hay foto).
                 preparePhoto(photoData)
+                readTimeAlarm()
             }
             .onChange(of: photoData) { _, newValue in
                 preparePhoto(newValue)
@@ -223,6 +248,10 @@ struct CountdownEditorView: View {
                 titleVisibility: .visible
             ) {
                 Button("Borrar", role: .destructive) { delete() }
+            } message: {
+                if let event, CountdownTimeAlarm.hasAutomatic(for: event.id, in: modelContext) {
+                    Text("También se borrará su alarma a la hora del evento.")
+                }
             }
         }
     }
@@ -307,10 +336,28 @@ struct CountdownEditorView: View {
         }
     }
 
+    // MARK: - Alarma a esa hora
+
+    /// Si a la hora elegida todavía puede sonar una alarma.
+    private var canRingAtTime: Bool {
+        CountdownAlarms.EventTime(date: date, repeatsYearly: repeatsYearly).canRing(now: Date())
+    }
+
+    /// Una cuenta que ya tenía hora: el interruptor enseña si tiene su alarma.
+    private func readTimeAlarm() {
+        guard !hasReadTimeAlarm else { return }
+        hasReadTimeAlarm = true
+        guard let event, let time = event.alarmTime else { return }
+        let isOn = CountdownTimeAlarm.find(for: event.id, at: time, in: modelContext)?.isEnabled == true
+        rangAtTime = isOn
+        ringsAtTime = isOn
+    }
+
     // MARK: - Save / delete
 
     private func save() {
         guard !trimmedTitle.isEmpty else { return }
+        let before = event.map(CountdownTimeAlarm.Before.init)
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let target: CountdownEvent
         if let event {
@@ -331,14 +378,23 @@ struct CountdownEditorView: View {
         // sin verse nunca.
         target.photoData = iconKind == .photo ? photoData : nil
         target.updatedAt = Date()
-        try? modelContext.save()
-        // Creada desde una alarma: quedan unidas (la alarma sale en el detalle).
+        var alarm = CountdownTimeAlarm.Change()
         if event == nil, let seedReminderID {
-            CountdownLinkStore.shared.link(seedReminderID, to: target.id)
+            // Creada desde una alarma: quedan unidas (la alarma sale en el detalle).
+            CountdownTimeAlarm.link(seed: seedReminderID, to: target, in: modelContext)
+        } else {
+            alarm = CountdownTimeAlarm.update(
+                for: target,
+                before: before,
+                wasOn: rangAtTime,
+                isOn: ringsAtTime,
+                in: modelContext
+            )
         }
-        // Si está compartida, los invitados ven el cambio (no-op si no lo está).
+        try? modelContext.save()
+        // Programa su alarma y, si está compartida, los invitados ven el cambio.
         let sharing = sharedService
-        Task { await sharing.pushUpdateIfShared(countdown: target) }
+        Task { await sharing.countdownSaved(target, alarm: alarm) }
         Haptics.success()
         dismiss()
     }

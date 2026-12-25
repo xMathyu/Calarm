@@ -123,6 +123,33 @@ enum ShareChangeNotifier {
         await post(body, about: Alarm(reminder), log: "cambio")
     }
 
+    /// Posts "<owner> added an alarm to <countdown>": a new alarm for everyone in a
+    /// countdown the person already had. It will ring, so they hear about it first.
+    static func notifyAdded(_ reminder: Reminder, countdownTitle: String, ownerName: String?) async {
+        guard let next = nextRing(of: reminder) else { return }
+        let owner = ownerName ?? unknownOwner
+        let when = next.formatted(
+            .dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()
+                .locale(LocalizationManager.shared.currentLocale)
+        )
+        await post(
+            appLocalized("\(owner) agregó esta alarma a «\(countdownTitle)» para todos. Sonará el \(when)"),
+            about: Alarm(reminder),
+            log: "alarma nueva"
+        )
+    }
+
+    /// Posts "<owner> took it off <countdown>": the alarm for everyone is gone, or
+    /// is only the owner's now.
+    static func notifyRemoved(_ alarm: Alarm, countdownTitle: String, ownerName: String?) async {
+        let owner = ownerName ?? unknownOwner
+        await post(
+            appLocalized("\(owner) la quitó de «\(countdownTitle)», así que ya no sonará."),
+            about: alarm,
+            log: "alarma quitada"
+        )
+    }
+
     /// Posts "<owner> deleted it" for a received share the owner removed.
     static func notifyDeleted(_ alarm: Alarm, ownerName: String?) async {
         let owner = ownerName ?? unknownOwner

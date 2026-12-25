@@ -129,7 +129,8 @@ final class SharedRemindersService {
         case accepted(reminderID: UUID, title: String, ownerName: String?)
         /// Same two steps for an invitation to a countdown.
         case acceptingCountdown
-        case acceptedCountdown(id: UUID, title: String, ownerName: String?)
+        /// `alarmCount`: the alarms for everyone that came with it.
+        case acceptedCountdown(id: UUID, title: String, ownerName: String?, alarmCount: Int = 0)
 
         var isAccepting: Bool { self == .accepting || self == .acceptingCountdown }
     }
@@ -422,6 +423,8 @@ final class SharedRemindersService {
         guard !reminder.isReceivedShare else { return }
         // Firestore: solo si esta sesión es la dueña (lo creó o lo migró aquí).
         await pushFirestoreUpdate(reminder)
+        // «Para todos» en una cuenta regresiva: viaja dentro del share de la cuenta.
+        await pushCountdown(ofAlarm: reminder.id)
         await writeCloudKitRecordIfShared(reminder)
     }
 
@@ -443,9 +446,11 @@ final class SharedRemindersService {
     /// If the owner deleted a shared reminder, remove its CloudKit record + share so
     /// participants lose access and their copy is reconciled away on next sync.
     /// Takes the id (not the `Reminder`) since the local object is deleted first.
-    /// Same for its Firestore share (and invitation, and photo).
+    /// Same for its Firestore share (and invitation, and photo), and for its place
+    /// in the countdown it belonged to.
     func deleteSharedRecord(forReminderID id: UUID) async {
         await deleteFirestoreShare(id: id)
+        await pushCountdown(ofAlarm: id, deleted: true)
         let zoneID = CKRecordZone.ID(zoneName: Self.sharingZoneName, ownerName: CKCurrentUserDefaultName)
         let recordID = CKRecord.ID(recordName: id.uuidString, zoneID: zoneID)
         let database = cloudKitContainer.privateCloudDatabase
@@ -464,6 +469,12 @@ final class SharedRemindersService {
     /// Best effort: `scanSharedDatabase` retries for any deleted invitation whose
     /// record is still visible (offline at the time, or deleted before this existed).
     func leaveShare(forReminderID id: UUID) async {
+        // Vino con una cuenta regresiva: no hay share del que salir. La marca de
+        // borrado (`DeletedSharesStore`) basta para que no vuelva.
+        if FirestoreShareStore.received(id)?.countdownID != nil {
+            forgetCountdownAlarm(id)
+            return
+        }
         // De Firestore: se quita de `members` (el dueño deja de verla en «Personas»).
         if FirestoreShareStore.received(id) != nil {
             await leaveFirestoreShare(id: id)
@@ -979,15 +990,20 @@ final class SharedRemindersService {
     /// gone — each only for its own copies (`ShareMigration.staleReceived`).
     private func scanAll(includeCloudKit: Bool, firestoreSource: FirestoreSource) async {
         let context = modelContainer.mainContext
+        linkTimeAlarms(in: context)
         // Before the sync adds the new ones: a copy that came from Firestore is
         // only Firestore's to remove.
         let tracked = FirestoreShareStore.receivedIDs
         let cloudKit = includeCloudKit ? await scanSharedDatabase() : nil
         let firestore = await syncFirestoreShares(source: firestoreSource)
+        // A push that arrived meanwhile may have added copies this read is too old
+        // to know about (an alarm for everyone just added to a countdown).
+        let addedMeanwhile = FirestoreShareStore.receivedIDs.subtracting(tracked)
         await removeStaleCopies(
             cloudKitPresent: cloudKit?.alarmIDs,
             firestorePresent: firestore,
             tracked: tracked,
+            addedMeanwhile: addedMeanwhile,
             in: context
         )
         removeStaleCountdowns(
@@ -1000,7 +1016,7 @@ final class SharedRemindersService {
             // Lo que se está aceptando sigue siendo de Firestore aunque esta
             // lectura no lo traiga: si el dueño lo borró justo entonces, la
             // próxima pasada (ya sin la guarda) lo quita.
-            FirestoreShareStore.keepReceived(firestore.union(acceptingIDs))
+            FirestoreShareStore.keepReceived(firestore.union(acceptingIDs).union(addedMeanwhile))
         }
         guard let cloudKit else { return }
         // What came from Firestore counts as present: those entries aren't
@@ -1198,6 +1214,7 @@ final class SharedRemindersService {
         cloudKitPresent: Set<UUID>?,
         firestorePresent: Set<UUID>?,
         tracked: Set<UUID>,
+        addedMeanwhile: Set<UUID>,
         in context: ModelContext
     ) async {
         let descriptor = FetchDescriptor<Reminder>(predicate: #Predicate { $0.isReceivedShare })
@@ -1208,7 +1225,7 @@ final class SharedRemindersService {
             cloudKitPresent: cloudKitPresent,
             firestorePresent: firestorePresent,
             firestoreTracked: tracked,
-            accepting: acceptingIDs,
+            accepting: acceptingIDs.union(addedMeanwhile),
             tombstoned: local.filter(DeletedSharesStore.contains)
         )
         let deletedByMe = received.filter { stale.byMe.contains($0.id) }
@@ -1219,7 +1236,16 @@ final class SharedRemindersService {
         let gone = deletedByMe + deletedByOwner
         guard !gone.isEmpty else { return }
         // Captured before deleting: the notice needs the alarm's title.
-        let notices = deletedByOwner.filter(ShareChangeNotifier.isUpcoming).map(ShareChangeNotifier.Alarm.init)
+        // Not the ones that came with a countdown the person removed themselves
+        // (on another device): those left with it.
+        let notices = deletedByOwner
+            .filter(ShareChangeNotifier.isUpcoming)
+            .filter { reminder in
+                let countdown = FirestoreShareStore.received(reminder.id)?.countdownID.flatMap(UUID.init(uuidString:))
+                return !(countdown.map(DeletedSharesStore.contains) ?? false)
+            }
+            .map(ShareChangeNotifier.Alarm.init)
+        let goneIDs = Set(gone.map(\.id))
         for reminder in gone {
             // `syncAlarms` only schedules reminders that still exist, so without
             // this a deleted alarm kept ringing until the next cold launch.
@@ -1236,6 +1262,9 @@ final class SharedRemindersService {
         for notice in notices {
             let owner = ownerNames[notice.id]?.name ?? FirestoreShareStore.received(notice.id)?.ownerName
             await ShareChangeNotifier.notifyDeleted(notice, ownerName: owner)
+        }
+        for id in goneIDs where FirestoreShareStore.received(id)?.countdownID != nil {
+            forgetCountdownAlarm(id)
         }
     }
 

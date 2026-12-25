@@ -57,4 +57,44 @@ struct CountdownLinkStoreTests {
         #expect(store.countdownID(for: concertAlarm) == nil)
         #expect(store.countdownID(for: tripAlarm) == trip)
     }
+
+    @Test func remembersWhoEachAlarmIsFor() {
+        let defaults = makeDefaults()
+        let store = CountdownLinkStore(defaults: defaults)
+        let concert = UUID()
+        let everyone = UUID()
+        let mine = UUID()
+        store.link(everyone, to: concert)
+        store.link(mine, to: concert)
+        store.setForEveryone(true, reminderID: everyone)
+        // Una alarma suelta no puede ser «para todos»: no hay con quién.
+        store.setForEveryone(true, reminderID: UUID())
+
+        let reopened = CountdownLinkStore(defaults: defaults)
+        #expect(reopened.isForEveryone(everyone))
+        #expect(!reopened.isForEveryone(mine))
+        #expect(reopened.everyoneIDs(for: concert) == [everyone])
+        #expect(reopened.forEveryone.count == 1)
+
+        reopened.setForEveryone(false, reminderID: everyone)
+        #expect(CountdownLinkStore(defaults: defaults).everyoneIDs(for: concert).isEmpty)
+    }
+
+    @Test func forgettingClearsTheMarkToo() {
+        let store = CountdownLinkStore(defaults: makeDefaults())
+        let concert = UUID()
+        let first = UUID()
+        let second = UUID()
+        for id in [first, second] {
+            store.link(id, to: concert)
+            store.setForEveryone(true, reminderID: id)
+        }
+
+        store.forgetReminder(first)
+        #expect(store.countdownID(for: first) == nil)
+        #expect(store.everyoneIDs(for: concert) == [second])
+
+        store.forgetCountdown(concert)
+        #expect(store.forEveryone.isEmpty)
+    }
 }

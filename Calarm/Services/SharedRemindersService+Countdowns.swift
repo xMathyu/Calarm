@@ -61,14 +61,18 @@ extension SharedRemindersService {
     }
 
     /// Después de borrar una cuenta: el dueño quita el share (los invitados la
-    /// pierden en su próxima lectura); el invitado deja una marca para que no
-    /// vuelva y se sale del share.
+    /// pierden en su próxima lectura, con sus alarmas para todos) y se va su
+    /// alarma a la hora del evento; el invitado deja una marca para que no vuelva
+    /// y se sale del share.
     func countdownDeleted(id: UUID, wasReceived: Bool) async {
         if wasReceived {
             DeletedSharesStore.add(id)
+            // Las alarmas para todos que vinieron con ella se van también.
+            await removeAlarms(ofReceivedCountdown: id)
             await leaveShare(forReminderID: id)
         } else {
             await deleteSharedRecord(forReminderID: id)
+            await deleteTimeAlarm(ofCountdown: id)
         }
     }
 

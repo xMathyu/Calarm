@@ -72,7 +72,7 @@ struct CountdownCardView: View {
                 Text(content.title.isEmpty ? appLocalized("Nuevo evento") : content.title)
                     .font(.headline)
                     .lineLimit(2)
-                CountdownDateLabel(content: content, now: now)
+                CountdownDateLabel(content: content, now: now, timeOnItsOwnLine: true)
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.85))
             }
@@ -155,9 +155,30 @@ struct CountdownIconTile: View {
 struct CountdownDateLabel: View {
     let content: CountdownCardContent
     let now: Date
+    /// En la tarjeta, con el número grande al lado, la fecha y la hora no caben en
+    /// una línea y la hora era lo que se cortaba: va debajo, con su reloj.
+    var timeOnItsOwnLine = false
 
     var body: some View {
         let target = content.target(now: now)
+        if timeOnItsOwnLine, content.includesTime {
+            VStack(alignment: .leading, spacing: 2) {
+                line(target, showsTime: false)
+                HStack(spacing: DS.Spacing.xs) {
+                    Image(systemName: "clock.fill")
+                        .font(.caption.weight(.bold))
+                        .accessibilityHidden(true)
+                    Text(target, format: .dateTime.hour().minute())
+                        .fontWeight(.semibold)
+                }
+                .lineLimit(1)
+            }
+        } else {
+            line(target, showsTime: content.includesTime)
+        }
+    }
+
+    private func line(_ target: Date, showsTime: Bool) -> some View {
         HStack(spacing: DS.Spacing.xs) {
             if content.isReceivedShare {
                 Image(systemName: "person.2.fill")
@@ -169,7 +190,7 @@ struct CountdownDateLabel: View {
                     .font(.caption.weight(.bold))
                     .accessibilityLabel(Text("Cada año"))
             }
-            if content.includesTime {
+            if showsTime {
                 Text(target, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).year().hour().minute())
             } else {
                 Text(target, format: .dateTime.weekday(.abbreviated).day().month(.abbreviated).year())

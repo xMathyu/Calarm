@@ -334,6 +334,7 @@ struct RemindersListView: View {
         withAnimation(DS.Motion.snappy) {
             reminder.isEnabled = isEnabled
         }
+        MutedCountdownAlarmsStore.remember(isEnabled: isEnabled, for: reminder)
         reminder.updatedAt = Date()
         try? modelContext.save()
         await reminderScheduler.syncAlarms(for: reminder)

@@ -185,7 +185,10 @@ enum FirestoreMapping {
 
     // MARK: - Countdown
 
-    static func countdownMap(from payload: SharedCountdownPayload) -> Map {
+    /// `alarms`: las alarmas «para todos» de la cuenta (ver `alarmList`). Va
+    /// siempre, aunque esté vacía: que falte quiere decir que escribió el share
+    /// una versión que no las conoce, y entonces nadie las da por quitadas.
+    static func countdownMap(from payload: SharedCountdownPayload, alarms: [Map] = []) -> Map {
         var map: Map = [
             "title": clipped(payload.title, maxTitle, fallback: "Cuenta regresiva"),
             "date": payload.date,
@@ -194,11 +197,38 @@ enum FirestoreMapping {
             "colorHex": String(payload.colorHex.prefix(9)),
             "iconKindRaw": payload.iconKindRaw,
             "iconValue": String(payload.iconValue.prefix(100)),
+            "alarms": alarms,
         ]
         if let notes = payload.notes, !notes.isEmpty {
             map["notes"] = String(notes.prefix(maxNotes))
         }
         return map
+    }
+
+    /// Una alarma «para todos» dentro de la cuenta: el mismo mapa `Alarm` de una
+    /// compartida, con su `id`. Su foto no viaja (el share solo lleva una, la de
+    /// la cuenta): en su lugar va el símbolo de la categoría.
+    static func countdownAlarmMap(from payload: SharePayload, categorySymbol: String) -> Map {
+        var payload = payload
+        if payload.iconKindRaw == ReminderIconKind.photo.rawValue {
+            payload.iconKindRaw = ReminderIconKind.symbol.rawValue
+            payload.symbolName = categorySymbol
+        }
+        var map = alarmMap(from: payload)
+        map["id"] = payload.id
+        return map
+    }
+
+    /// Los mapas de las alarmas «para todos» de una cuenta, por id. Nil si el
+    /// share no trae la lista.
+    static func countdownAlarmMaps(in value: Any?) -> [(id: UUID, map: Map)]? {
+        guard let list = (value as? Map)?["alarms"] as? [Any] else { return nil }
+        return list.compactMap { item in
+            guard let map = item as? Map,
+                  let id = (map["id"] as? String).flatMap(UUID.init(uuidString:))
+            else { return nil }
+            return (id, map)
+        }
     }
 
     static func countdownPayload(from value: Any?, id: String, photo: Data?, updatedAt: Date?) -> SharedCountdownPayload? {
@@ -227,7 +257,16 @@ enum FirestoreMapping {
     /// Lo que dibuja la página de invitación (y la tarjeta del enlace).
     /// `repeatsYearly`: una cuenta anual (cumpleaños) o una alarma cuyo horario
     /// principal se repite cada año; la web muestra la próxima vez.
-    static func previewMap(title: String, date: Date, hasTime: Bool, repeatsYearly: Bool = false, preview: InvitePreview) -> Map {
+    /// `alarmCount`: cuántas alarmas para todos trae una cuenta, para decirlo
+    /// antes de aceptarla.
+    static func previewMap(
+        title: String,
+        date: Date,
+        hasTime: Bool,
+        repeatsYearly: Bool = false,
+        alarmCount: Int = 0,
+        preview: InvitePreview
+    ) -> Map {
         var map: Map = [
             "title": clipped(title, maxTitle, fallback: "Calarmi"),
             "date": date,
@@ -239,6 +278,7 @@ enum FirestoreMapping {
         if let tint = preview.tintHex { map["tintHex"] = tint }
         if let emoji = preview.emoji { map["emoji"] = emoji }
         if let symbol = preview.symbol { map["symbol"] = symbol }
+        if alarmCount > 0 { map["alarmCount"] = alarmCount }
         return map
     }
 

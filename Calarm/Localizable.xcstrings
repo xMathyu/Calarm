@@ -1563,28 +1563,6 @@
         }
       }
     },
-    "Dejarás de recibir sus cambios. Para volver a tenerla, pide que te la compartan otra vez." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You'll stop getting its updates. To get it back, ask for it to be shared with you again."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejarás de recibir sus cambios. Para volver a tenerla, pide que te la compartan otra vez."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Você deixará de receber as alterações dela. Para tê-la de volta, peça que a compartilhem com você de novo."
-          }
-        }
-      }
-    },
     "Quitar de mi lista" : {
       "localizations" : {
         "en" : {
@@ -17345,28 +17323,6 @@
         }
       }
     },
-    "Las alarmas no se comparten con el evento. Para que a tus amigos les suene una, ábrela y toca «Invitar amigos»." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alarms aren't shared with the event. To have one ring for your friends too, open it and tap “Invite friends”."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las alarmas no se comparten con el evento. Para que a tus amigos les suene una, ábrela y toca «Invitar amigos»."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os alarmes não são compartilhados com o evento. Para que um toque também para seus amigos, abra-o e toque em “Convidar amigos”."
-          }
-        }
-      }
-    },
     "Esta alarma es de esta cuenta regresiva, que muestra todas sus alarmas." : {
       "localizations" : {
         "en" : {
@@ -17385,28 +17341,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Este alarme pertence a esta contagem regressiva, que mostra todos os seus alarmes."
-          }
-        }
-      }
-    },
-    "Esta alarma es de esta cuenta regresiva, pero tus amigos del evento no la reciben. Para que les suene, invítalos aquí abajo." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This alarm belongs to this countdown, but friends in the event don't get it. To have it ring for them, invite them below."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esta alarma es de esta cuenta regresiva, pero tus amigos del evento no la reciben. Para que les suene, invítalos aquí abajo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Este alarme pertence a esta contagem regressiva, mas seus amigos do evento não o recebem. Para que toque para eles, convide-os abaixo."
           }
         }
       }
@@ -19057,6 +18991,424 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hoje você tem: %@."
+          }
+        }
+      }
+    },
+    "%@ agregó esta alarma a «%@» para todos. Sonará el %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ added this alarm to “%@” for everyone. It'll ring on %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ agregó esta alarma a «%@» para todos. Sonará el %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ adicionou este alarme a “%@” para todos. Vai tocar em %@"
+          }
+        }
+      }
+    },
+    "%@ la quitó de «%@», así que ya no sonará." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ removed it from “%@”, so it won't ring anymore."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ la quitó de «%@», así que ya no sonará."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tirou este alarme de “%@”, então ele não vai mais tocar."
+          }
+        }
+      }
+    },
+    "También te sonará su alarma" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its alarm will ring for you too"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También te sonará su alarma"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O alarme também vai tocar para você"
+          }
+        }
+      }
+    },
+    "También te sonarán sus %lld alarmas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its %lld alarms will ring for you too"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También te sonarán sus %lld alarmas"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os %lld alarmes também vão tocar para você"
+          }
+        }
+      }
+    },
+    "Alarma a esa hora" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarm at that time"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarma a esa hora"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alarme nesse horário"
+          }
+        }
+      }
+    },
+    "Esa hora ya pasó, así que no habrá alarma." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That time has already passed, so there won't be an alarm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esa hora ya pasó, así que no habrá alarma."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse horário já passou, então não haverá alarme."
+          }
+        }
+      }
+    },
+    "La alarma sonará a la hora del evento. Si invitas a alguien, también le sonará." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The alarm rings at the time of the event. If you invite someone, it rings for them too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La alarma sonará a la hora del evento. Si invitas a alguien, también le sonará."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O alarme toca no horário do evento. Se você convidar alguém, também toca para essa pessoa."
+          }
+        }
+      }
+    },
+    "También se borrará su alarma a la hora del evento." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Its alarm at the time of the event will be deleted too."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "También se borrará su alarma a la hora del evento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O alarme no horário do evento também será apagado."
+          }
+        }
+      }
+    },
+    "Dejarás de recibir sus cambios, y las alarmas para todos se van con ella. Para volver a tenerla, pide que te la compartan otra vez." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You'll stop getting its changes, and its alarms for everyone go with it. To get it back, ask for it to be shared with you again."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dejarás de recibir sus cambios, y las alarmas para todos se van con ella. Para volver a tenerla, pide que te la compartan otra vez."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você deixará de receber as mudanças, e os alarmes para todos vão embora com ela. Para tê-la de volta, peça que a compartilhem de novo."
+          }
+        }
+      }
+    },
+    "Las alarmas «Para todos» las pone quien creó el evento. Puedes apagarlas o quitarlas solo en tu teléfono." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“For everyone” alarms are set by whoever created the event. You can turn them off or remove them just on your phone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alarmas «Para todos» las pone quien creó el evento. Puedes apagarlas o quitarlas solo en tu teléfono."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alarmes “Para todos” são definidos por quem criou o evento. Você pode desligá-los ou removê-los só no seu telefone."
+          }
+        }
+      }
+    },
+    "Las alarmas «Para todos» también les suenan a tus amigos del evento. Para cambiar para quién es una, ábrela." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“For everyone” alarms also ring for your friends in the event. To change who an alarm is for, open it."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las alarmas «Para todos» también les suenan a tus amigos del evento. Para cambiar para quién es una, ábrela."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os alarmes “Para todos” também tocam para seus amigos do evento. Para mudar para quem é um alarme, abra-o."
+          }
+        }
+      }
+    },
+    "Para todos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "For everyone"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para todos"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para todos"
+          }
+        }
+      }
+    },
+    "Solo para ti" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only for you"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo para ti"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só para você"
+          }
+        }
+      }
+    },
+    "Solo para mí" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only me"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo para mí"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só para mim"
+          }
+        }
+      }
+    },
+    "¿A quién le suena?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who does it ring for?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿A quién le suena?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para quem toca?"
+          }
+        }
+      }
+    },
+    "Es una alarma para todos los del evento. Puedes cambiar tus avisos, apagarla o borrarla: solo cambia en tu teléfono." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This is an alarm for everyone in the event. You can change your alerts, turn it off or delete it: it only changes on your phone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es una alarma para todos los del evento. Puedes cambiar tus avisos, apagarla o borrarla: solo cambia en tu teléfono."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É um alarme para todos do evento. Você pode mudar seus avisos, desligá-lo ou apagá-lo: só muda no seu telefone."
+          }
+        }
+      }
+    },
+    "Solo te suena a ti. Las alarmas para todos las pone quien creó el evento." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It only rings for you. Alarms for everyone are set by whoever created the event."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo te suena a ti. Las alarmas para todos las pone quien creó el evento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só toca para você. Os alarmes para todos são definidos por quem criou o evento."
+          }
+        }
+      }
+    },
+    "Les sonará a todos los que tengan este evento en Calarmi, también a quienes invites después. Cada uno puede apagar la suya." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It'll ring for everyone who has this event in Calarmi, including people you invite later. Each person can turn theirs off."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sonará a todos los que tengan este evento en Calarmi, también a quienes invites después. Cada uno puede apagar la suya."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai tocar para todos que tiverem este evento no Calarmi, também para quem você convidar depois. Cada um pode desligar o seu."
+          }
+        }
+      }
+    },
+    "Solo te suena a ti, aunque compartas el evento." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It only rings for you, even if you share the event."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo te suena a ti, aunque compartas el evento."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só toca para você, mesmo que você compartilhe o evento."
           }
         }
       }

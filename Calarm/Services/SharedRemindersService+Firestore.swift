@@ -102,22 +102,25 @@ extension SharedRemindersService {
         )
     }
 
+    /// La cuenta con sus alarmas «para todos», que viajan dentro del mismo share.
     func firestoreContent(for event: CountdownEvent) -> FirestoreShareContent {
         let payload = makeCountdownPayload(event)
+        let alarms = alarmsForEveryone(of: event.id)
         return FirestoreShareContent(
             kind: .countdown,
             id: event.id,
-            content: FirestoreMapping.countdownMap(from: payload),
+            content: FirestoreMapping.countdownMap(from: payload, alarms: countdownAlarmMaps(for: alarms)),
             preview: FirestoreMapping.previewMap(
                 title: event.title,
                 date: event.target(),
                 hasTime: event.includesTime,
                 repeatsYearly: event.repeatsYearly,
+                alarmCount: alarms.count,
                 preview: InvitePreview(countdown: event)
             ),
             photo: payload.photo,
             invitePhoto: payload.photo.flatMap(Self.invitePhoto(from:)),
-            updatedAt: event.updatedAt
+            updatedAt: alarms.map(\.updatedAt).reduce(event.updatedAt, max)
         )
     }
 
@@ -185,14 +188,14 @@ extension SharedRemindersService {
         }
     }
 
-    /// Crea o actualiza `shares/{id}` con `content` y deja una invitación
+    /// Crea o actualiza `shares/{id}` con `proposed` y deja una invitación
     /// vigente; devuelve su token. Con `create: false` solo pone al día un share
     /// que ya existe (una edición) y devuelve nil si ya no está.
     @discardableResult
-    func upsertFirestoreShare(_ content: FirestoreShareContent, create: Bool) async throws -> String? {
+    func upsertFirestoreShare(_ proposed: FirestoreShareContent, create: Bool) async throws -> String? {
         let (uid, name) = try await sharingIdentity()
-        var entry = FirestoreShareStore.owned(content.id)
-        let docID = entry?.docID ?? content.id.uuidString
+        var entry = FirestoreShareStore.owned(proposed.id)
+        let docID = entry?.docID ?? proposed.id.uuidString
         let ref = shareRef(docID)
 
         // ¿Existe y es de esta sesión? Las reglas niegan leer un share que no
@@ -210,9 +213,13 @@ extension SharedRemindersService {
         }
         guard existing != nil || create else {
             // Ya no existe (se dejó de compartir): se olvida.
-            FirestoreShareStore.setOwned(nil, for: content.id)
+            FirestoreShareStore.setOwned(nil, for: proposed.id)
             return nil
         }
+
+        // En una cuenta, las alarmas para todos que otro dispositivo suyo puso en el
+        // share no se pierden al reescribirlo desde este.
+        let (content, alarmIDs, alarmListDiffers) = mergingCountdownAlarms(proposed, existing: existing)
 
         let photoHash = content.photo.map(FirestoreMapping.sha256)
         let fingerprint = FirestoreMapping.fingerprint([content.content, content.preview, photoHash ?? ""] as [Any])
@@ -222,7 +229,7 @@ extension SharedRemindersService {
         var photoRevision: Int
 
         if let existing {
-            let changed = fingerprint != entry?.contentHash
+            let changed = fingerprint != entry?.contentHash || alarmListDiffers
             photoRevision = FirestoreMapping.int(existing["photoRevision"]) ?? 0
             var update: [AnyHashable: Any] = [
                 "ownerName": name,
@@ -303,7 +310,8 @@ extension SharedRemindersService {
             lastPushed: content.updatedAt,
             contentHash: fingerprint,
             photoHash: photoHash,
-            photoRevision: photoRevision
+            photoRevision: photoRevision,
+            alarmIDs: content.kind == .countdown ? alarmIDs : nil
         )
         FirestoreShareStore.setOwned(entry, for: content.id)
         return token
@@ -577,10 +585,14 @@ extension SharedRemindersService {
                 snapshot = try await ref.getDocument(source: .server)
             }
             guard let snapshot, snapshot.exists else { throw SharedRemindersError.shareUnavailable }
-            // Volver a aceptar una que se había quitado la trae de vuelta.
+            // Volver a aceptar una que se había quitado la trae de vuelta (en una
+            // cuenta regresiva, también sus alarmas para todos).
             DeletedSharesStore.remove(localID)
             let context = modelContainer.mainContext
             let data = FirestoreValues.document(snapshot.data())
+            for alarm in FirestoreMapping.countdownAlarmMaps(in: data["countdown"]) ?? [] {
+                DeletedSharesStore.remove(alarm.id)
+            }
             guard let applied = await applyFirestoreShare(docID: snapshot.documentID, data: data, in: context) else {
                 throw SharedRemindersError.shareUnavailable
             }
@@ -589,7 +601,12 @@ extension SharedRemindersService {
             clearAcceptError()
             if !silent {
                 incomingShare = isCountdown
-                    ? .acceptedCountdown(id: applied.id, title: applied.title, ownerName: applied.ownerName)
+                    ? .acceptedCountdown(
+                        id: applied.id,
+                        title: applied.title,
+                        ownerName: applied.ownerName,
+                        alarmCount: applied.countdownAlarms.present.count
+                    )
                     : .accepted(reminderID: applied.id, title: applied.title, ownerName: applied.ownerName)
             }
             ShareDiagnostics.log("✅ Firestore: '\(applied.title)' agregada")
@@ -608,10 +625,21 @@ extension SharedRemindersService {
         var ownerName: String?
         /// La alarma cuyo horario cambió el dueño (para avisar).
         var rescheduled: Reminder?
+        /// En una cuenta regresiva: lo que cambió en sus alarmas para todos.
+        var countdownAlarms = AppliedCountdownAlarms()
+        /// Primera vez que esta cuenta o alarma llega a este teléfono.
+        var isNew = false
     }
 
-    /// Inserta o actualiza la copia local de un share recibido. Quien llama guarda.
-    func applyFirestoreShare(docID: String, data: [String: Any], in context: ModelContext) async -> AppliedShare? {
+    /// Inserta o actualiza la copia local de un share recibido (en una cuenta, con
+    /// sus alarmas para todos). Quien llama guarda. `ownShares`: los ids de todos
+    /// los shares recibidos, si se acaban de leer.
+    func applyFirestoreShare(
+        docID: String,
+        data: [String: Any],
+        ownShares: Set<UUID>? = nil,
+        in context: ModelContext
+    ) async -> AppliedShare? {
         guard let id = UUID(uuidString: docID),
               let kind = (data["kind"] as? String).flatMap(ShareKind.init(rawValue:))
         else { return nil }
@@ -654,7 +682,16 @@ extension SharedRemindersService {
                   let event = applyReceivedCountdownPayload(payload, localID: id, in: context)
             else { return nil }
             result = AppliedShare(id: id, title: event.title, ownerName: ownerName, rescheduled: nil)
+            result.countdownAlarms = await applyCountdownAlarms(
+                in: data["countdown"],
+                of: id,
+                ownerName: ownerName ?? known?.ownerName,
+                updatedAt: updatedAt,
+                sharedOnTheirOwn: ownShares,
+                in: context
+            )
         }
+        result.isNew = known == nil
         FirestoreShareStore.setReceived(
             .init(
                 docID: docID,
@@ -736,6 +773,8 @@ extension SharedRemindersService {
         var applied = 0
         var rescheduled: [(reminder: Reminder, ownerName: String?)] = []
         var owned: [(docID: String, data: [String: Any])] = []
+        var countdownChanges: [AppliedShare] = []
+        let ownShares = Set(snapshot.documents.compactMap { UUID(uuidString: $0.documentID) })
         for document in snapshot.documents {
             let data = FirestoreValues.document(document.data())
             if data["ownerUid"] as? String == uid {
@@ -749,9 +788,15 @@ extension SharedRemindersService {
                 await leaveFirestoreShare(docID: document.documentID, uid: uid)
                 continue
             }
-            guard let result = await applyFirestoreShare(docID: document.documentID, data: data, in: context) else { continue }
+            guard let result = await applyFirestoreShare(docID: document.documentID, data: data, ownShares: ownShares, in: context) else {
+                // Ilegible: sus alarmas no se dan por quitadas.
+                present.formUnion(FirestoreShareStore.alarmIDs(ofCountdown: id))
+                continue
+            }
             applied += 1
+            present.formUnion(result.countdownAlarms.present)
             if let reminder = result.rescheduled { rescheduled.append((reminder, result.ownerName)) }
+            countdownChanges.append(result)
         }
         if applied > 0 {
             try? context.save()
@@ -761,6 +806,14 @@ extension SharedRemindersService {
         // El dueño la cambió de día u hora: que la persona se entere.
         for (reminder, ownerName) in rescheduled {
             await ShareChangeNotifier.notifyScheduleChanged(reminder, ownerName: ownerName)
+        }
+        for change in countdownChanges {
+            await notifyCountdownAlarms(
+                change.countdownAlarms,
+                countdownTitle: change.title,
+                ownerName: change.ownerName,
+                isNewCountdown: change.isNew
+            )
         }
         let authoritative = !snapshot.metadata.isFromCache
         await reconcileOwnedShares(owned, authoritative: authoritative)
@@ -790,6 +843,12 @@ extension SharedRemindersService {
             if let reminder = result.rescheduled {
                 await ShareChangeNotifier.notifyScheduleChanged(reminder, ownerName: result.ownerName)
             }
+            await notifyCountdownAlarms(
+                result.countdownAlarms,
+                countdownTitle: result.title,
+                ownerName: result.ownerName,
+                isNewCountdown: result.isNew
+            )
         } catch {
             await importAllSharedReminders(cloudKit: false)
         }
@@ -834,7 +893,8 @@ extension SharedRemindersService {
             case .countdown:
                 let descriptor = FetchDescriptor<CountdownEvent>(predicate: #Predicate { $0.id == id && !$0.isReceivedShare })
                 if let event = try? context.fetch(descriptor).first {
-                    if event.updatedAt > lastPushed.addingTimeInterval(1) {
+                    let alarmsChanged = countdownAlarmsNeedPush(id, document: data, lastPushed: lastPushed)
+                    if event.updatedAt > lastPushed.addingTimeInterval(1) || alarmsChanged {
                         await pushFirestoreUpdate(countdown: event)
                     }
                 } else if known != nil, ownCount > 0 {
@@ -906,7 +966,10 @@ extension SharedRemindersService {
             }
             try? context.save()
             CategoryStore.shared?.reload()
-            for id in received { ownerNames[id] = nil }
+            for id in received {
+                ownerNames[id] = nil
+                if FirestoreShareStore.received(id)?.countdownID != nil { forgetCountdownAlarm(id) }
+            }
         }
         let owned = FirestoreShareStore.owned.count
         FirestoreShareStore.received = [:]
