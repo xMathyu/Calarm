@@ -1,8 +1,8 @@
 name: CI
 
 # Compila la app, los widgets y las pruebas en un Mac de GitHub, y corre las
-# pruebas en el simulador. Sin firma: no sube nada a TestFlight (eso sigue siendo
-# cosa de Xcode Cloud, con cada push a main).
+# pruebas en el simulador. Firmada solo para el simulador (sin cuenta de Apple): no
+# sube nada a TestFlight, que sigue siendo cosa de Xcode Cloud con cada push a main.
 #
 # Sin GoogleService-Info.plist (no está en git), así que lo compartido queda
 # apagado en esta compilación.
@@ -38,7 +38,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/dd" \
             -onlyUsePackageVersionsFromResolvedFile \
             -skipPackagePluginValidation -skipMacroValidation \
-            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO \
             2>&1 | tee "$RUNNER_TEMP/build.log" \
             | grep -E "error:|\*\* |^(Testing|Resolve|The following)" || true
           grep -E "/Calarm(Tests|Widgets)?/.*warning:" "$RUNNER_TEMP/build.log" | sort -u | head -60 || true
@@ -51,7 +51,23 @@ jobs:
             -project Calarm.xcodeproj -scheme Calarm \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
-            CODE_SIGNING_ALLOWED=NO \
             2>&1 | tee "$RUNNER_TEMP/test.log" \
             | grep -E "error:|✘|failed|\*\* |Test run with|Executed" || true
           grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*" "$RUNNER_TEMP/test.log" || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
+
+      # Si la app se cierra al arrancar, `xcodebuild` no dice dónde.
+      - name: Por qué se cerró
+        if: failure()
+        run: |
+          find ~/Library/Logs/DiagnosticReports -name 'Calarm*.ips' | head -1 | while read -r report; do
+            tail -n +2 "$report" | python3 -c '
+          import json, sys
+          r = json.load(sys.stdin)
+          print(r.get("exception"), r.get("termination"), r.get("asi"))
+          images = [i.get("name") for i in r.get("usedImages", [])]
+          for t in r.get("threads", []):
+              if t.get("triggered"):
+                  for f in t["frames"][:40]:
+                      print(images[f["imageIndex"]], f.get("symbol"), f.get("sourceFile"), f.get("sourceLine"))
+          '
+          done
