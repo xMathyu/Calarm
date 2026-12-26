@@ -51,9 +51,17 @@ jobs:
             -project Calarm.xcodeproj -scheme Calarm \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/test.xcresult" \
             2>&1 | tee "$RUNNER_TEMP/test.log" \
-            | grep -E "error:|✘|failed|\*\* |Test run with|Executed" || true
+            | grep -E "error:|✘|failed|\*\* " || true
           grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*" "$RUNNER_TEMP/test.log" || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
+          # Cuántas corrieron: que ninguna corra también sale como «SUCCEEDED».
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/test.xcresult" | python3 -c '
+          import json, sys
+          r = json.load(sys.stdin)
+          print("Pruebas:", r["totalTestCount"], "· pasaron:", r["passedTests"], "· fallaron:", r["failedTests"])
+          sys.exit(0 if r["passedTests"] else 1)
+          '
 
       # Si la app se cierra al arrancar, `xcodebuild` no dice dónde.
       - name: Por qué se cerró
