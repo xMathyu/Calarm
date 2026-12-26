@@ -1,0 +1,81 @@
+name: CI
+
+# Compila la app, los widgets y las pruebas en un Mac de GitHub, y corre las
+# pruebas en el simulador. Firmada solo para el simulador (sin cuenta de Apple): no
+# sube nada a TestFlight, que sigue siendo cosa de Xcode Cloud con cada push a main.
+#
+# Sin GoogleService-Info.plist (no está en git), así que lo compartido queda
+# apagado en esta compilación.
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode 26 más nuevo de la máquina
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "^--|iPhone 17" || true
+
+      - name: Compilar (app, widgets y pruebas)
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing \
+            -project Calarm.xcodeproj -scheme Calarm \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGN_IDENTITY=- COMPILER_INDEX_STORE_ENABLE=NO \
+            2>&1 | tee "$RUNNER_TEMP/build.log" \
+            | grep -E "error:|\*\* |^(Testing|Resolve|The following)" || true
+          grep -E "/Calarm(Tests|Widgets)?/.*warning:" "$RUNNER_TEMP/build.log" | sort -u | head -60 || true
+          grep -q "\*\* TEST BUILD SUCCEEDED \*\*" "$RUNNER_TEMP/build.log" || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+
+      - name: Pruebas en el simulador
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building \
+            -project Calarm.xcodeproj -scheme Calarm \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$RUNNER_TEMP/dd" \
+            -resultBundlePath "$RUNNER_TEMP/test.xcresult" \
+            2>&1 | tee "$RUNNER_TEMP/test.log" \
+            | grep -E "error:|✘|failed|\*\* " || true
+          grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*" "$RUNNER_TEMP/test.log" || { tail -80 "$RUNNER_TEMP/test.log"; exit 1; }
+          # Cuántas corrieron: que ninguna corra también sale como «SUCCEEDED».
+          xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/test.xcresult" | python3 -c '
+          import json, sys
+          r = json.load(sys.stdin)
+          print("Pruebas:", r["totalTestCount"], "· pasaron:", r["passedTests"], "· fallaron:", r["failedTests"])
+          sys.exit(0 if r["passedTests"] else 1)
+          '
+
+      # Si la app se cierra al arrancar, `xcodebuild` no dice dónde.
+      - name: Por qué se cerró
+        if: failure()
+        run: |
+          find ~/Library/Logs/DiagnosticReports -name 'Calarm*.ips' | head -1 | while read -r report; do
+            tail -n +2 "$report" | python3 -c '
+          import json, sys
+          r = json.load(sys.stdin)
+          print(r.get("exception"), r.get("termination"), r.get("asi"))
+          images = [i.get("name") for i in r.get("usedImages", [])]
+          for t in r.get("threads", []):
+              if t.get("triggered"):
+                  for f in t["frames"][:40]:
+                      print(images[f["imageIndex"]], f.get("symbol"), f.get("sourceFile"), f.get("sourceLine"))
+          '
+          done

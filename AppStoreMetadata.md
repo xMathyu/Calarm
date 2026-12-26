@@ -511,6 +511,43 @@ Alemán:
 • Behoben: Auf einem iPhone, dessen Sprache Calarm nicht spricht, erschien die App halb auf Spanisch, mit englischen Datumsangaben. Jetzt erscheint sie vollständig auf Englisch
 ```
 
+## Versión 1.1.4 (2026-12-26): cuentas regresivas con hora y alarmas para todos
+
+Primero a TestFlight. La alarma de una cuenta regresiva viaja con la invitación, así que a
+quien se invita le suena solo si también tiene esta versión (o la 1.1.7 de Android); con una
+anterior sigue viendo la cuenta regresiva, sin su alarma. No cambia App Privacy: no se recoge
+ningún dato nuevo. En alemán la app se ve en inglés.
+
+### What's New (1.1.4)
+
+Español:
+```
+• Ponle hora a una cuenta regresiva: ahora se ve en ella y su alarma se crea sola.
+• Si invitas a alguien, la alarma también le suena. Cada uno puede apagar la suya.
+• ¿Agregas más alarmas al evento? Elige si cada una es para todos o solo para ti.
+```
+
+Inglés:
+```
+• Add a time to a countdown: it now shows on it, and its alarm is created for you.
+• Invite someone and the alarm rings for them too. Each person can turn theirs off.
+• Adding more alarms to the event? Choose whether each one is for everyone or only for you.
+```
+
+Alemán:
+```
+• Gib einem Countdown eine Uhrzeit: Sie wird jetzt angezeigt und der Wecker dafür automatisch erstellt.
+• Lädst du jemanden ein, klingelt der Wecker auch dort. Jeder kann seinen eigenen ausschalten.
+• Weitere Wecker für das Ereignis? Wähle, ob sie für alle oder nur für dich sind.
+```
+
+Portugués:
+```
+• Coloque um horário na contagem regressiva: agora ele aparece nela e o alarme é criado sozinho.
+• Se você convidar alguém, o alarme também toca para essa pessoa. Cada um pode desligar o seu.
+• Vai adicionar mais alarmes ao evento? Escolha se cada um é para todos ou só para você.
+```
+
 ## Versión 1.1.3 (2026-12-21): Siri, avisos y Ajustes más cortos
 
 Primero a TestFlight. La 1.1.2 ya salió en el App Store (2026-12-16), así que Xcode Cloud no

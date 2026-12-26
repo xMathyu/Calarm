@@ -14,6 +14,9 @@ struct ReminderRowView: View {
     var showsDay: Bool = true
     /// La cuenta regresiva a la que pertenece; nil en su propio detalle (ya se sabe).
     var countdownTitle: String? = nil
+    /// En el detalle de una cuenta regresiva: si les suena a todos los del evento
+    /// o solo a esta persona. Nil en las demás listas.
+    var isForEveryone: Bool? = nil
 
     private var style: CategoryStyle { categoryStore.style(for: reminder) }
 
@@ -98,6 +101,7 @@ struct ReminderRowView: View {
             || reminder.isReceivedShare
             || !reminder.additionalSchedules.isEmpty
             || countdownTitle != nil
+            || isForEveryone != nil
     }
 
     /// Recurrence / extra schedules / shared, as one quiet line under the time —
@@ -114,7 +118,13 @@ struct ReminderRowView: View {
                 // Alarm fires on more than one day/time — surface the count.
                 badge("+\(reminder.additionalSchedules.count)", systemImage: "calendar.badge.clock", tint: style.color)
             }
-            if reminder.isReceivedShare {
+            if let isForEveryone {
+                badge(
+                    isForEveryone ? appLocalized("Para todos") : appLocalized("Solo para ti"),
+                    systemImage: isForEveryone ? "person.2.fill" : "person.fill",
+                    tint: .secondary
+                )
+            } else if reminder.isReceivedShare {
                 badge(appLocalized("Compartido"), systemImage: "person.2.fill", tint: .secondary)
             }
             if let countdownTitle {

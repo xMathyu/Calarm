@@ -34,6 +34,9 @@ enum FirestoreShareStore {
         /// Huella y revisión de la foto subida a `shares/{id}/photo/current`.
         var photoHash: String?
         var photoRevision: Int = 0
+        /// En una cuenta regresiva: las alarmas «para todos» de este dispositivo que
+        /// ya están en el share (ver `CountdownAlarms.ownerMerge`).
+        var alarmIDs: [String]?
     }
 
     /// Un share de otra persona del que este dispositivo es miembro.
@@ -45,6 +48,9 @@ enum FirestoreShareStore {
         var ownerName: String?
         /// La revisión de la foto que ya se bajó.
         var photoRevision: Int?
+        /// En una alarma que no tiene share propio: la cuenta regresiva con la que
+        /// vino («para todos»). Nil en una alarma o cuenta compartida ella misma.
+        var countdownID: String?
     }
 
     private static let ownedKey = "calarm.firestore.ownedShares"
@@ -80,6 +86,11 @@ enum FirestoreShareStore {
 
     static func received(_ id: UUID) -> Received? {
         received[id.uuidString]
+    }
+
+    /// Las alarmas «para todos» que vinieron con una cuenta recibida.
+    static func alarmIDs(ofCountdown id: UUID) -> Set<UUID> {
+        Set(received.filter { $0.value.countdownID == id.uuidString }.keys.compactMap(UUID.init(uuidString:)))
     }
 
     static func setReceived(_ entry: Received?, for id: UUID) {

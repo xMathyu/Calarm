@@ -19,7 +19,7 @@ struct IncomingShareToast: View {
             switch status {
             case .accepting, .acceptingCountdown:
                 content
-            case .accepted(let id, _, _), .acceptedCountdown(let id, _, _):
+            case .accepted(let id, _, _), .acceptedCountdown(let id, _, _, _):
                 Button {
                     onOpen(id)
                 } label: {
@@ -85,7 +85,7 @@ struct IncomingShareToast: View {
             return appLocalized("«\(name)» ya está en tus alarmas")
         case .acceptingCountdown:
             return appLocalized("Agregando la cuenta regresiva compartida…")
-        case .acceptedCountdown(_, let title, _):
+        case .acceptedCountdown(_, let title, _, _):
             let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
             let name = trimmed.isEmpty ? appLocalized("Cuenta regresiva") : trimmed
             return appLocalized("«\(name)» ya está en tus cuentas regresivas")
@@ -94,7 +94,12 @@ struct IncomingShareToast: View {
 
     private var subtitle: String? {
         switch status {
-        case .accepted(_, _, let ownerName?), .acceptedCountdown(_, _, let ownerName?):
+        // Trae alarmas que van a sonar aquí: es lo que hay que saber.
+        case .acceptedCountdown(_, _, _, let alarmCount) where alarmCount == 1:
+            return appLocalized("También te sonará su alarma")
+        case .acceptedCountdown(_, _, _, let alarmCount) where alarmCount > 1:
+            return appLocalized("También te sonarán sus \(alarmCount) alarmas")
+        case .accepted(_, _, let ownerName?), .acceptedCountdown(_, _, let ownerName?, _):
             return appLocalized("Compartida por \(ownerName)")
         default:
             return nil

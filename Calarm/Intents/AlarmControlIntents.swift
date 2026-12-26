@@ -104,6 +104,7 @@ enum AlarmIntentActions {
             throw AlarmIntentError.notFound
         }
         reminder.isEnabled = enabled
+        MutedCountdownAlarmsStore.remember(isEnabled: enabled, for: reminder)
         reminder.updatedAt = Date()
         try context.save()
 

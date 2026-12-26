@@ -26,6 +26,8 @@ private struct EditSnapshot: Equatable {
     /// Reto para apagar; nil = la alarma se apaga con un toque.
     var challenge: WakeChallenge?
     var isEnabled: Bool
+    /// «Para todos» en una cuenta regresiva propia (`CountdownLinkStore`).
+    var isForEveryone: Bool
 
     var trimmedTitle: String {
         title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -83,6 +85,9 @@ struct ReminderEditorView: View {
     @State private var showingLeadTimePicker = false
     @State private var showingIconPicker = false
     @State private var isEnabled: Bool
+    /// En una alarma de una cuenta regresiva propia: si también les suena a las
+    /// personas con las que se comparte la cuenta.
+    @State private var isForEveryone: Bool
 
     // No title, no alarm: instead of closing the editor with nothing saved, the
     // field turns red and asks for a name.
@@ -163,6 +168,7 @@ struct ReminderEditorView: View {
             _tone = State(initialValue: r.tone)
             _challenge = State(initialValue: r.challenge)
             _isEnabled = State(initialValue: r.isEnabled)
+            _isForEveryone = State(initialValue: CountdownLinkStore.shared.isForEveryone(r.id))
         } else {
             let initialCategory = template?.category ?? ReminderCategory.reminder
             _title = State(initialValue: seedTitle)
@@ -183,6 +189,8 @@ struct ReminderEditorView: View {
             _tone = State(initialValue: nil)
             _challenge = State(initialValue: template?.challenge)
             _isEnabled = State(initialValue: true)
+            // Las que se agregan son personales mientras no se diga lo contrario.
+            _isForEveryone = State(initialValue: false)
         }
     }
 
@@ -344,7 +352,13 @@ struct ReminderEditorView: View {
                     }
                 }
             }
-            .sheet(item: $countdownSeed) { seed in
+            // Al crear la cuenta, su alarma a la hora del evento pasa a ser para
+            // todos: que se vea aquí y que un guardado posterior no lo deshaga.
+            .sheet(item: $countdownSeed, onDismiss: {
+                guard let id = targetReminder?.id else { return }
+                isForEveryone = CountdownLinkStore.shared.isForEveryone(id)
+                autosave.lastCommitted?.isForEveryone = isForEveryone
+            }) { seed in
                 CountdownEditorView(seed: seed)
             }
             .plusPaywall(for: $paywall)
@@ -772,6 +786,16 @@ struct ReminderEditorView: View {
 
     private func linkedCountdownSection(_ event: CountdownEvent) -> some View {
         Section {
+            if canBeForEveryone(event) {
+                Picker(selection: $isForEveryone) {
+                    Text("Solo para mí").tag(false)
+                    Text("Para todos").tag(true)
+                } label: {
+                    Text("¿A quién le suena?")
+                }
+                .pickerStyle(.segmented)
+                .accessibilityLabel(Text("¿A quién le suena?"))
+            }
             // Una alarma nueva todavía no sale en el detalle: ahí solo se informa.
             if editingReminder != nil {
                 NavigationLink {
@@ -804,15 +828,24 @@ struct ReminderEditorView: View {
         }
     }
 
-    /// Si el evento está compartido y la alarma no, sus amigos no la reciben:
-    /// se avisa (y «Invitar amigos» está justo debajo).
+    /// Solo quien creó la cuenta pone alarmas para todos, y solo con las suyas.
+    private func canBeForEveryone(_ event: CountdownEvent) -> Bool {
+        !event.isReceivedShare && targetReminder?.isReceivedShare != true
+    }
+
+    /// A quién le suena esta alarma del evento.
     private func linkedCountdownFooter(_ event: CountdownEvent) -> String {
-        let eventShared = event.isReceivedShare || FirestoreShareStore.owned(event.id) != nil
-        let alarmShared = targetReminder?.isReceivedShare == true || shareOverview?.isShared == true
-        if eventShared, !alarmShared, targetReminder != nil {
-            return appLocalized("Esta alarma es de esta cuenta regresiva, pero tus amigos del evento no la reciben. Para que les suene, invítalos aquí abajo.")
+        if let target = targetReminder, target.isReceivedShare {
+            return FirestoreShareStore.received(target.id)?.countdownID != nil
+                ? appLocalized("Es una alarma para todos los del evento. Puedes cambiar tus avisos, apagarla o borrarla: solo cambia en tu teléfono.")
+                : appLocalized("Esta alarma es de esta cuenta regresiva, que muestra todas sus alarmas.")
         }
-        return appLocalized("Esta alarma es de esta cuenta regresiva, que muestra todas sus alarmas.")
+        if event.isReceivedShare {
+            return appLocalized("Solo te suena a ti. Las alarmas para todos las pone quien creó el evento.")
+        }
+        return isForEveryone
+            ? appLocalized("Les sonará a todos los que tengan este evento en Calarmi, también a quienes invites después. Cada uno puede apagar la suya.")
+            : appLocalized("Solo te suena a ti, aunque compartas el evento.")
     }
 
     private var iconEditor: some View {
@@ -1026,7 +1059,8 @@ struct ReminderEditorView: View {
             leadTimes: leadTimes,
             tone: tone,
             challenge: challenge,
-            isEnabled: isEnabled
+            isEnabled: isEnabled,
+            isForEveryone: isForEveryone
         )
     }
 
@@ -1113,7 +1147,11 @@ struct ReminderEditorView: View {
         if reminder.isReceivedShare {
             ShareLeadTimesStore.setPersonal(snap.leadTimes, for: reminder.id)
         }
+        if reminder.isEnabled != snap.isEnabled {
+            MutedCountdownAlarmsStore.remember(isEnabled: snap.isEnabled, for: reminder)
+        }
         reminder.isEnabled = snap.isEnabled
+        CountdownLinkStore.shared.setForEveryone(snap.isForEveryone, reminderID: reminder.id)
         reminder.updatedAt = Date()
     }
 

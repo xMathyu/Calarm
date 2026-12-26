@@ -16,6 +16,7 @@ struct CountdownDetailView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(SharedRemindersService.self) private var sharedService
+    @Environment(ReminderScheduler.self) private var reminderScheduler
 
     let event: CountdownEvent
 
@@ -78,7 +79,9 @@ struct CountdownDetailView: View {
             Button(appLocalized(event.isReceivedShare ? "Quitar" : "Borrar"), role: .destructive) { deleteAfterLeaving() }
         } message: {
             if event.isReceivedShare {
-                Text("Dejarás de recibir sus cambios. Para volver a tenerla, pide que te la compartan otra vez.")
+                Text("Dejarás de recibir sus cambios, y las alarmas para todos se van con ella. Para volver a tenerla, pide que te la compartan otra vez.")
+            } else if CountdownTimeAlarm.hasAutomatic(for: event.id, in: modelContext) {
+                Text("También se borrará su alarma a la hora del evento.")
             }
         }
         // Mandar el enlace por WhatsApp, Mensajes…; al cerrar, ver quién se unió.
@@ -202,6 +205,12 @@ struct CountdownDetailView: View {
             // mientras el evento no haya pasado, poner otra.
             let alarms = linkedAlarms
             if !alarms.isEmpty {
+                // Sin el permiso no suena ninguna: a quien aceptó una cuenta con
+                // alarmas se le dice (y se le pide) aquí mismo.
+                AlarmPermissionBanner {
+                    await reminderScheduler.syncAlarms(for: linkedAlarms)
+                }
+                .padding(.horizontal, -DS.Spacing.lg)
                 alarmsCard(alarms)
             }
 
@@ -215,9 +224,11 @@ struct CountdownDetailView: View {
                 }
             }
 
-            // Compartida: las alarmas no viajan con ella, cada una se invita aparte.
-            if isShared && (canSetAlarm || !alarms.isEmpty) {
-                Text("Las alarmas no se comparten con el evento. Para que a tus amigos les suene una, ábrela y toca «Invitar amigos».")
+            // Compartida: qué alarmas viajan con ella y cuáles no.
+            if isShared, !alarms.isEmpty {
+                Text(event.isReceivedShare
+                     ? appLocalized("Las alarmas «Para todos» las pone quien creó el evento. Puedes apagarlas o quitarlas solo en tu teléfono.")
+                     : appLocalized("Las alarmas «Para todos» también les suenan a tus amigos del evento. Para cambiar para quién es una, ábrela."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -332,7 +343,11 @@ struct CountdownDetailView: View {
                     Haptics.light()
                     editingAlarm = reminder
                 } label: {
-                    ReminderRowView(reminder: reminder, nextOccurrence: nextOccurrence(for: reminder))
+                    ReminderRowView(
+                        reminder: reminder,
+                        nextOccurrence: nextOccurrence(for: reminder),
+                        isForEveryone: isForEveryone(reminder)
+                    )
                 }
                 .buttonStyle(.pressable)
             }
@@ -381,6 +396,14 @@ struct CountdownDetailView: View {
         let ids = CountdownLinkStore.shared.reminderIDs(for: event.id)
         guard !ids.isEmpty else { return [] }
         return reminders.filter { ids.contains($0.id) }
+    }
+
+    /// Si una alarma de esta cuenta les suena a todos: la marcó quien la puso, o
+    /// llegó con la cuenta.
+    private func isForEveryone(_ reminder: Reminder) -> Bool {
+        reminder.isReceivedShare
+            ? FirestoreShareStore.received(reminder.id)?.countdownID != nil
+            : CountdownLinkStore.shared.isForEveryone(reminder.id)
     }
 
     /// Propia compartida (Firestore, o iCloud de antes de la 1.1) o recibida.
